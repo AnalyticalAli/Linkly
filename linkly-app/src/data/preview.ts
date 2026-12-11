@@ -1,0 +1,43 @@
+import { domainOf } from './logic.ts';
+import type { Preview } from './types.ts';
+
+const BASE = process.env.EXPO_PUBLIC_SUPABASE_URL;
+const KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+// The API answers within 8 seconds; allow a little for the network.
+const TIMEOUT = 10_000;
+
+const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+const webUrl = (v: unknown) => (typeof v === 'string' && /^https?:\/\//i.test(v) ? v : null);
+
+/** Calls the link-preview edge function. Throws when there is no usable answer. */
+export async function fetchPreview(url: string): Promise<Preview> {
+  if (!BASE || !KEY) throw new Error('Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY (see .env.example).');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT);
+  try {
+    const res = await fetch(`${BASE}/functions/v1/link-preview`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${KEY}`, apikey: KEY },
+      body: JSON.stringify({ url }),
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error(`link-preview answered ${res.status}`);
+    const p = await res.json();
+    const domain = str(p.domain) ?? domainOf(url);
+    return {
+      finalUrl: webUrl(p.finalUrl) ?? url,
+      domain,
+      title: str(p.title) ?? domain,
+      description: str(p.description),
+      image: webUrl(p.image),
+      favicon: webUrl(p.favicon),
+      siteName: str(p.siteName),
+      type: str(p.type) ?? 'website',
+      author: str(p.author),
+      tags: Array.isArray(p.tags) ? p.tags.filter((t: unknown) => str(t)).slice(0, 6) : [],
+      partial: p.partial === true,
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}

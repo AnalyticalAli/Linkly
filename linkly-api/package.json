@@ -1,0 +1,11 @@
+{
+  "name": "linkly-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test",
+    "try": "bun scripts/try.ts",
+    "serve": "supabase functions serve link-preview --no-verify-jwt",
+    "deploy": "supabase functions deploy link-preview"
+  }
+}

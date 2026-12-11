@@ -1,0 +1,6 @@
+node_modules/
+.env
+.env*.local
+
+# third-party agent skills, pinned in skills-lock.json
+.claude/

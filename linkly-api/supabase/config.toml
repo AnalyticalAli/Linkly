@@ -1,0 +1,7 @@
+# Minimal Supabase config for the link-preview function.
+# If you already ran `supabase init`, keep your own file and just add the [functions] block.
+project_id = "linkly"
+
+[functions.link-preview]
+# Only signed-in Linkly users (or calls with your anon key) can use the endpoint.
+verify_jwt = true

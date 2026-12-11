@@ -1,0 +1,133 @@
+/* design/design.md section 3, as Tailwind v4 theme tokens (the BoardUI layout:
+   static scales in @theme, colours per light/dark).
+   beUI's names map to the spec: background=--bg, foreground=--ink, muted=--mute,
+   border=--line, border-strong=--surface-3, primary=--ink (the main action is always black). */
+@theme {
+  /* 3.7 Typography. Each weight is its own font file, so font-* picks a family. */
+  --font-weight-*: initial;
+  --font-sans: Inter_400Regular;
+  --font-normal: Inter_400Regular;
+  --font-medium: Inter_500Medium;
+  --font-semibold: Inter_600SemiBold;
+  --font-bold: Inter_700Bold;
+
+  --text-display: 34px;
+  --text-display--line-height: 40px;
+  --text-display--letter-spacing: -0.8px;
+  --text-title-1: 28px;
+  --text-title-1--line-height: 34px;
+  --text-title-1--letter-spacing: -0.6px;
+  --text-title-2: 22px;
+  --text-title-2--line-height: 28px;
+  --text-title-2--letter-spacing: -0.4px;
+  --text-title-3: 17px;
+  --text-title-3--line-height: 22px;
+  --text-title-3--letter-spacing: -0.2px;
+  --text-body: 16px;
+  --text-body--line-height: 22px;
+  --text-callout: 15px;
+  --text-callout--line-height: 20px;
+  --text-meta: 14px;
+  --text-meta--line-height: 18px;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-overline: 12px;
+  --text-overline--line-height: 16px;
+  --text-overline--letter-spacing: 1.2px;
+
+  /* 3.9 Radius */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-thumb: 18px; /* lg minus the link card's inset */
+  --radius-lg: 24px;
+  --radius-xl: 28px;
+
+  /* 3.4 Link types. Website isn't in the spec; it borrows --mute. */
+  --color-type-repo: #2b3137;
+  --color-type-video: #e5322d;
+  --color-type-design: #e0468a;
+  --color-type-article: #2f6fde;
+  --color-type-doc: #c98a00;
+  --color-type-website: #8a9099;
+}
+
+@layer theme {
+  :root {
+    @variant light {
+      --color-background: #f6f7f9;
+      --color-background-fade: #f6f7f900;
+      --color-surface: #ffffff;
+      --color-surface-2: #eff0f3;
+      --color-surface-3: #e4e6ea;
+      --color-border: #e6e8ec;
+      --color-border-strong: #e4e6ea;
+      --color-foreground: #111318;
+      --color-ink-2: #3a3f47;
+      --color-muted: #8a9099;
+      --color-mute-2: #b5bac2;
+      --color-primary: #111318;
+      --color-on-primary: #ffffff;
+      --color-accent: #ff4f2e;
+      --color-accent-press: #e8401f;
+      --color-accent-soft: #ffe6df;
+      --color-destructive: #d92d20;
+      --color-success: #1fa45a;
+      --color-warning: #c98a00;
+      --color-tile-peach: #ffe3d3;
+      --color-tile-peach-ink: #7a3416;
+      --color-tile-butter: #ffe7a8;
+      --color-tile-butter-ink: #6b4e00;
+      --color-tile-mint: #d9f2df;
+      --color-tile-mint-ink: #1f5a31;
+      --color-tile-sky: #dcebff;
+      --color-tile-sky-ink: #1d4a86;
+      --color-tile-lilac: #e7e1ff;
+      --color-tile-lilac-ink: #46349a;
+      --color-tile-rose: #ffdde5;
+      --color-tile-rose-ink: #8a2340;
+      --color-tile-stone: #ecedef;
+      --color-tile-stone-ink: #3a3f47;
+    }
+  }
+
+  /* 3.6. Dark pastels are the light fills at 22% over --surface, worked out to
+     solid colours so stacked tiles don't show through each other. */
+  :root {
+    @variant dark {
+      --color-background: #0e1013;
+      --color-background-fade: #0e101300;
+      --color-surface: #181b20;
+      --color-surface-2: #22262c;
+      --color-surface-3: #2c3138;
+      --color-border: #2a2e35;
+      --color-border-strong: #2c3138;
+      --color-foreground: #f2f3f5;
+      --color-ink-2: #c9cdd3;
+      --color-muted: #8d949e;
+      --color-mute-2: #5a616b;
+      --color-primary: #f2f3f5;
+      --color-on-primary: #0e1013;
+      --color-accent: #ff6a4d;
+      --color-accent-press: #e8401f;
+      --color-accent-soft: #4b2c2a;
+      --color-destructive: #ff6b5e;
+      --color-success: #3cc47a;
+      --color-warning: #e0a526;
+      --color-tile-peach: #4b4747;
+      --color-tile-peach-ink: #ffc9b0;
+      --color-tile-butter: #4b483e;
+      --color-tile-butter-ink: #ffe7a8;
+      --color-tile-mint: #424a4a;
+      --color-tile-mint-ink: #b9e8c4;
+      --color-tile-sky: #434951;
+      --color-tile-sky-ink: #bcd8ff;
+      --color-tile-lilac: #464751;
+      --color-tile-lilac-ink: #d3c9ff;
+      --color-tile-rose: #4b464b;
+      --color-tile-rose-ink: #ffc2d0;
+      --color-tile-stone: #47494d;
+      --color-tile-stone-ink: #d9dbdf;
+    }
+  }
+}
