@@ -1,4 +1,5 @@
 import { domainOf } from './logic.ts';
+import { supabase } from './supabase.ts';
 import type { Preview } from './types.ts';
 
 const BASE = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -15,9 +16,11 @@ export async function fetchPreview(url: string): Promise<Preview> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT);
   try {
+    // Signed in: the user's JWT (getSession refreshes it if expired). Local-only mode: the anon key.
+    const token = (await supabase?.auth.getSession())?.data.session?.access_token ?? KEY;
     const res = await fetch(`${BASE}/functions/v1/link-preview`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${KEY}`, apikey: KEY },
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}`, apikey: KEY },
       body: JSON.stringify({ url }),
       signal: controller.signal,
     });
