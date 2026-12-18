@@ -13,6 +13,7 @@ export interface Repository {
 }
 
 // On a phone this localStorage is a SQLite table. One row per record keeps each save small.
+// shortcut: keys aren't per user, so every account on this phone shares one library; upgrade when sign-in hardening starts.
 const LINK = 'linkly:link:';
 const FOLDER = 'linkly:folder:';
 

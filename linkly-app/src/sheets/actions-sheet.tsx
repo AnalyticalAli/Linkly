@@ -39,7 +39,7 @@ function Tile({ icon, label, onPress }: { icon: LucideIcon; label: string; onPre
   );
 }
 
-function Row({ icon, label, onPress, destructive }: { icon: LucideIcon; label: string; onPress: () => void; destructive?: boolean }) {
+export function Row({ icon, label, onPress, destructive }: { icon: LucideIcon; label: string; onPress: () => void; destructive?: boolean }) {
   const color = destructive ? 'text-destructive' : 'text-foreground';
   return (
     <Tap scale={0.98} onPress={onPress} className="h-12 flex-row items-center gap-3 px-5">

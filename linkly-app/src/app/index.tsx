@@ -1,10 +1,12 @@
 import Bell from 'lucide-react-native/icons/bell';
 import LinkIcon from 'lucide-react-native/icons/link';
+import UserRound from 'lucide-react-native/icons/user-round';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { FlatList, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../components/button';
+import { useAuth } from '../data/auth';
 import { dueForReview, nextReview } from '../data/logic';
 import { prefs } from '../data/repository';
 import { useLibrary } from '../data/store';
@@ -28,6 +30,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export default function Home() {
   const { links: all, folders } = useLibrary();
+  const auth = useAuth();
   const { top } = useSafeAreaInsets();
   const margin = useMargin();
   const bottomSpace = useBottomBarSpace();
@@ -58,10 +61,17 @@ export default function Home() {
           <View className="h-9 w-9 items-center justify-center rounded-sm bg-accent" accessible accessibilityRole="image" accessibilityLabel="Linkly">
             <Icon as={LinkIcon} className="text-white" />
           </View>
-          <Tap onPress={() => router.push('/review')} hitSlop={4} accessibilityLabel={due.length ? `Weekly review, ${plural(due.length, 'link')} waiting` : 'Weekly review'} className="h-10 w-10 items-center justify-center rounded-full bg-surface">
-            <Icon as={Bell} />
-            {due.length ? <View className="absolute top-2 right-2.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-accent" /> : null}
-          </Tap>
+          <View className="flex-row gap-2">
+            {auth.enabled ? (
+              <Tap onPress={() => openSheet({ type: 'account' })} hitSlop={4} accessibilityLabel="Account" className="h-10 w-10 items-center justify-center rounded-full bg-surface">
+                <Icon as={UserRound} />
+              </Tap>
+            ) : null}
+            <Tap onPress={() => router.push('/review')} hitSlop={4} accessibilityLabel={due.length ? `Weekly review, ${plural(due.length, 'link')} waiting` : 'Weekly review'} className="h-10 w-10 items-center justify-center rounded-full bg-surface">
+              <Icon as={Bell} />
+              {due.length ? <View className="absolute top-2 right-2.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-accent" /> : null}
+            </Tap>
+          </View>
         </View>
 
         <View className="mt-6 mb-5" style={{ paddingHorizontal: margin }} accessible accessibilityRole="header">

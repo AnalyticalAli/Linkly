@@ -7,7 +7,8 @@ export type Sheet =
   | { type: 'edit'; linkId: string }
   | { type: 'move'; linkId: string }
   | { type: 'remind'; linkId: string }
-  | { type: 'folder'; folderId?: string };
+  | { type: 'folder'; folderId?: string }
+  | { type: 'account' };
 
 // The last sheet stays in place while it slides away.
 let state: { open: boolean; sheet: Sheet | null; key: number } = { open: false, sheet: null, key: 0 };

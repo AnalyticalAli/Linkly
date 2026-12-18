@@ -65,7 +65,8 @@
           "color": "#155DFC",
           "icon": "./assets/android-icon-monochrome.png"
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "scheme": "linkly",
     "owner": "shakeralis-team",

@@ -10,6 +10,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCSSVariable } from 'uniwind';
 import { Toaster } from '../components/toast';
+import { startAuth, useAuth } from '../data/auth';
 import { startIncoming } from '../data/incoming';
 import { startReminders } from '../data/reminders';
 import { getLibrary, loadLibrary, openLink, useLibrary } from '../data/store';
@@ -20,18 +21,22 @@ void SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
   const { ready } = useLibrary();
+  const auth = useAuth();
   const { bottom } = useSafeAreaInsets();
   const background = useCSSVariable('--color-background') as string;
-  const shown = ready && (fontsLoaded || !!fontError);
+  const shown = ready && auth.ready && (fontsLoaded || !!fontError);
 
   useEffect(() => void loadLibrary(), []);
+  useEffect(startAuth, []);
 
   useEffect(() => {
     if (!shown) return;
     void SplashScreen.hideAsync();
+    // Shares and reminders open sheets and screens, which wait until someone is signed in.
+    if (!auth.signedIn) return;
     const stops = [startIncoming(), startReminders()];
     return () => stops.forEach((stop) => stop());
-  }, [shown]);
+  }, [shown, auth.signedIn]);
 
   // A tap on a notification, including one that launched the app: the weekly review, or one link's reminder.
   useEffect(() => {
@@ -53,7 +58,19 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: background } }} />
+      {/* Signed-out users only ever see sign-in; every other screen is listed under the guard. */}
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: background } }}>
+        <Stack.Protected guard={auth.signedIn}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="search" />
+          <Stack.Screen name="review" />
+          <Stack.Screen name="folder/[id]" />
+          <Stack.Screen name="image/[id]" />
+        </Stack.Protected>
+        <Stack.Protected guard={!auth.signedIn}>
+          <Stack.Screen name="sign-in" />
+        </Stack.Protected>
+      </Stack>
       <SheetHost />
       <Toaster position="bottom" bottomInset={bottom + 72} />
     </GestureHandlerRootView>
