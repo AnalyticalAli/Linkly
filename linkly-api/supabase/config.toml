@@ -5,3 +5,13 @@ project_id = "linkly"
 [functions.link-preview]
 # Only signed-in Linkly users (or calls with your anon key) can use the endpoint.
 verify_jwt = true
+
+# Local stack only (`supabase start`); set the hosted project's URLs in the dashboard.
+[auth]
+site_url = "linkly://"
+# The app's magic-link redirect: the dev build, and Expo web on this machine.
+additional_redirect_urls = ["linkly://**", "http://localhost:8081/**"]
+
+[functions.delete-account]
+# The gateway rejects calls without a JWT; the function then requires a signed-in user's token.
+verify_jwt = true
