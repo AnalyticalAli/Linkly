@@ -53,7 +53,9 @@ Only bad input gets an error (`400`): `INVALID_URL`, or `BLOCKED_ADDRESS` for pr
 | `…/tags.ts` | Tag suggestions |
 | `…/safety.ts` | URL cleaning and private-network blocking |
 | `…/fetcher.ts` | Safe download: redirects, time limit, size limit |
-| `tests/` | 16 automated tests (`bun test`) |
+| `supabase/functions/delete-account/` | Deletes the caller's account; their links and folders cascade |
+| `supabase/migrations/` | Tables `links`, `folders`, `link_folders`, with row level security |
+| `tests/` | 19 automated tests (`bun test`); `bun run typecheck` needs [Deno](https://deno.com) |
 | `scripts/try.ts` | Try real links from your terminal |
 
 ## Try it on your computer
@@ -74,7 +76,8 @@ supabase login
 supabase link --project-ref <your-project-ref>   # found in Supabase dashboard → Project Settings
 
 supabase functions serve link-preview --no-verify-jwt   # local test at http://localhost:54321/functions/v1/link-preview
-supabase functions deploy link-preview                  # put it live
+supabase db push                                         # create the tables
+supabase functions deploy                                # put link-preview and delete-account live
 ```
 
 Optional secrets for better results:
