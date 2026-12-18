@@ -35,6 +35,8 @@ export type Link = {
   updatedAt: number;
   lastOpenedAt: number | null;
   reviewAfter: number | null;
+  /** When to send this link's own reminder. Missing on links saved before reminders existed. */
+  remindAt?: number | null;
 };
 
 export type Folder = { id: string; name: string; color: TileColor; createdAt: number };

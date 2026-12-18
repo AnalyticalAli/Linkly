@@ -6,6 +6,7 @@ export type Sheet =
   | { type: 'actions'; linkId: string; expanded?: boolean }
   | { type: 'edit'; linkId: string }
   | { type: 'move'; linkId: string }
+  | { type: 'remind'; linkId: string }
   | { type: 'folder'; folderId?: string };
 
 // The last sheet stays in place while it slides away.

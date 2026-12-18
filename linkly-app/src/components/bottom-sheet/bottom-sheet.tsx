@@ -505,7 +505,7 @@ export function BottomSheet({
       >
         <Animated.View
           style={[StyleSheet.absoluteFill, scrimStyle]}
-          className="bg-[#111318]/30"
+          className="bg-[#0a0a0a]/30"
         >
           <Pressable
             accessibilityLabel={text.close}

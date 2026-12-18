@@ -37,7 +37,7 @@ Only bad input gets an error (`400`): `INVALID_URL`, or `BLOCKED_ADDRESS` for pr
 1. **Clean the link.** Add `https://` if it's missing, drop `#anchors`, and refuse anything that isn't a normal web address.
 2. **Safety check.** Look up where the address really points. Refuse `localhost`, home or office network addresses, and cloud-internal addresses, so nobody can use our server to peek inside private networks (an attack called SSRF). Every redirect is checked again.
 3. **Two lookups at once:**
-   - **Site helpers** for sites that are hard to read: YouTube, GitHub (API, plus repo topics as tags), X, Instagram, Figma, Dribbble/Behance, Vimeo, Spotify.
+   - **Site helpers** for sites that are hard to read: YouTube, GitHub (API, plus repo topics as tags), X, Instagram, Figma, Dribbble/Behance, Pinterest, Vimeo, Spotify.
    - **Read the page.** Download only the page's `<head>` (max 1 MB, 8 seconds total) and read its preview tags in this order: Open Graph (`og:title`, `og:image`…), then Twitter Card tags, then the plain `<title>`, meta description and favicon.
 4. **Merge.** Site-helper data wins and the page fills the gaps. If there's still no image, ask the site's oEmbed endpoint if it has one.
 5. **Suggest tags (max 6):** the kind of site (github → `code`, dribbble → `design`), the kind of content (`article`, `video`), tags the site provides (keywords, GitHub topics), then the strongest words in the title.
@@ -49,11 +49,11 @@ Only bad input gets an error (`400`): `INVALID_URL`, or `BLOCKED_ADDRESS` for pr
 | `supabase/functions/link-preview/index.ts` | The web endpoint (Supabase Edge Function) |
 | `…/extract.ts` | `getLinkPreview(url)`: the main function |
 | `…/html.ts` | Reads tags from the HTML |
-| `…/special.ts` | YouTube, GitHub, X, Instagram, Figma, Dribbble, Vimeo, Spotify |
+| `…/special.ts` | YouTube, GitHub, X, Instagram, Figma, Dribbble, Pinterest, Vimeo, Spotify |
 | `…/tags.ts` | Tag suggestions |
 | `…/safety.ts` | URL cleaning and private-network blocking |
 | `…/fetcher.ts` | Safe download: redirects, time limit, size limit |
-| `tests/` | 15 automated tests (`bun test`) |
+| `tests/` | 16 automated tests (`bun test`) |
 | `scripts/try.ts` | Try real links from your terminal |
 
 ## Try it on your computer

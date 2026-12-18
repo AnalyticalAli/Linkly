@@ -2,13 +2,16 @@ import * as Clipboard from 'expo-clipboard';
 import Archive from 'lucide-react-native/icons/archive';
 import ArchiveRestore from 'lucide-react-native/icons/archive-restore';
 import Copy from 'lucide-react-native/icons/copy';
+import Bell from 'lucide-react-native/icons/bell';
 import ExternalLink from 'lucide-react-native/icons/external-link';
 import FolderInput from 'lucide-react-native/icons/folder-input';
+import ImageIcon from 'lucide-react-native/icons/image';
 import type { LucideIcon } from 'lucide-react-native';
 import PencilLine from 'lucide-react-native/icons/pencil-line';
 import RotateCw from 'lucide-react-native/icons/rotate-cw';
 import Share from 'lucide-react-native/icons/share';
 import Trash2 from 'lucide-react-native/icons/trash-2';
+import { router } from 'expo-router';
 import { Share as NativeShare, View } from 'react-native';
 import { toast } from '../components/toast';
 import { deleteLink, loadPreview, openLink, updateLink, useLibrary } from '../data/store';
@@ -18,6 +21,7 @@ import { Tag } from '../ui/link-card';
 import { LinkRow } from '../ui/link-row';
 import { STATUS, STATUSES } from '../ui/tokens';
 import { ChipRow, Section } from './parts';
+import { reminderText } from './remind-sheet';
 import { closeSheet, openSheet } from './sheet-store';
 
 /** System screens open underneath the sheet on iOS, so let it slide away first. */
@@ -76,7 +80,9 @@ export function ActionsSheet({ link, expanded = false }: { link: Link; expanded?
         <ChipRow>{STATUSES.map((s) => <Chip key={s} label={STATUS[s]} selected={link.status === s} onPress={() => updateLink(link.id, { status: s })} />)}</ChipRow>
       </Section>
       <View className="mt-4">
+        {link.preview?.image ? <Row icon={ImageIcon} label="View image" onPress={() => afterClose(() => router.push(`/image/${link.id}`))} /> : null}
         <Row icon={PencilLine} label="Edit title, note and tags" onPress={() => openSheet({ type: 'edit', linkId: link.id })} />
+        {link.archived ? null : <Row icon={Bell} label={link.remindAt && link.remindAt > Date.now() ? `Reminder: ${reminderText(link.remindAt)}` : 'Set reminder'} onPress={() => openSheet({ type: 'remind', linkId: link.id })} />}
         {link.previewStatus === 'ready' ? null : <Row icon={RotateCw} label="Retry preview" onPress={() => void loadPreview(link.id)} />}
         <Row
           icon={link.archived ? ArchiveRestore : Archive}

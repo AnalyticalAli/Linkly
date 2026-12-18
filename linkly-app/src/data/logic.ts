@@ -90,6 +90,18 @@ export function dueForReview(links: Link[], at: number): Link[] {
   );
 }
 
+/** `hour` o'clock local time, `days` after today. */
+export function atHour(now: number, days: number, hour: number): number {
+  const d = new Date(now);
+  d.setDate(d.getDate() + days);
+  d.setHours(hour, 0, 0, 0);
+  return d.getTime();
+}
+
+/** Links whose own reminder is still to come, soonest first. Archiving a link silences it. */
+export const pendingReminders = (links: Link[], now: number) =>
+  links.filter((l) => !l.archived && !!l.remindAt && l.remindAt > now).sort((a, b) => a.remindAt! - b.remindAt!);
+
 export type Filters = {
   type?: LinkType;
   status?: Status | 'archived';

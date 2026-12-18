@@ -204,6 +204,38 @@ const dribbble: SpecialHandler = {
   },
 };
 
+// ---------- Pinterest ----------
+// Pin pages send no preview tags to servers, but the public oEmbed has the picture.
+const pinId = (u: URL) => u.pathname.match(/^\/pin\/(?:[^/]*--)?(\d+)/)?.[1];
+
+const pinterest: SpecialHandler = {
+  name: "pinterest",
+  matches: (u) => host(u) === "pin.it" || (/(^|\.)pinterest\.(com|[a-z]{2}|com?\.[a-z]{2})$/.test(host(u)) && !!pinId(u)),
+  async run(ctx) {
+    let pin = ctx.url;
+    if (host(pin) === "pin.it") {
+      // The app's share button gives a short link; follow it to learn the pin's number.
+      const { response, finalUrl } = await safeFetch(pin, { signal: ctx.signal, resolveHost: ctx.resolveHost });
+      await response.body?.cancel().catch(() => {});
+      pin = finalUrl;
+    }
+    const id = pinId(pin);
+    if (!id) return null;
+    const o = await getJson<OEmbed>(ctx, `https://www.pinterest.com/oembed.json?url=${encodeURIComponent(`https://www.pinterest.com/pin/${id}/`)}`);
+    if (!o) return null;
+    return {
+      title: tidy(o.title),
+      author: tidy(o.author_name),
+      // oEmbed gives a 236 px wide copy; the same path under 736x is the large one.
+      image: o.thumbnail_url?.replace("/236x/", "/736x/"),
+      siteName: "Pinterest",
+      type: "image",
+      tags: ["inspiration"],
+      source: "pinterest-oembed",
+    };
+  },
+};
+
 // ---------- Vimeo & Spotify (open oEmbed, no token) ----------
 const vimeo: SpecialHandler = {
   name: "vimeo",
@@ -226,7 +258,7 @@ const spotify: SpecialHandler = {
   },
 };
 
-export const HANDLERS: SpecialHandler[] = [youtube, github, xTwitter, instagram, figma, dribbble, vimeo, spotify];
+export const HANDLERS: SpecialHandler[] = [youtube, github, xTwitter, instagram, figma, dribbble, pinterest, vimeo, spotify];
 
 export function findHandler(url: URL): SpecialHandler | undefined {
   return HANDLERS.find((h) => h.matches(url));

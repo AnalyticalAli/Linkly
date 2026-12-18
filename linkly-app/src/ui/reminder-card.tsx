@@ -33,7 +33,7 @@ export function ReminderCard({ links, onDismiss }: { links: Link[]; onDismiss: (
       <View className="mt-4 flex-row items-center gap-2">
         {/* Always white on accent, in light and dark. */}
         <Pressable accessibilityRole="button" onPress={() => router.push('/review')} hitSlop={4} className="h-10 justify-center rounded-full bg-white px-[18px] active:opacity-80">
-          <T v="strong" className="text-[#111318]">Review</T>
+          <T v="strong" className="text-[#0a0a0a]">Review</T>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={onDismiss} className="h-11 justify-center px-3 active:opacity-70">
           <T v="title3" className="text-white">Not now</T>

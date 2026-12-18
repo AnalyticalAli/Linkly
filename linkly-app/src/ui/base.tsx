@@ -66,12 +66,12 @@ export function Chip({ label, count, selected, dot, onPress }: { label: string; 
       onPress={onPress}
       hitSlop={4}
       accessibilityState={{ selected }}
-      className={`h-9 flex-row items-center gap-2 rounded-full px-4 ${selected ? 'bg-foreground' : 'bg-surface-2'}`}
+      className={`h-9 flex-row items-center gap-2 rounded-full px-4 ${selected ? 'bg-primary' : 'bg-surface-2'}`}
     >
       {dot ? <View className={`h-2.5 w-2.5 rounded-full ${dot}`} /> : null}
-      <T v="callout" className={selected ? 'text-background font-semibold' : 'text-foreground'}>
+      <T v="callout" className={selected ? 'text-on-primary font-semibold' : 'text-foreground'}>
         {label}
-        {count === undefined ? null : <T v="callout" className={selected ? 'text-background opacity-70' : 'text-muted'}>{`  ${count}`}</T>}
+        {count === undefined ? null : <T v="callout" className={selected ? 'text-on-primary opacity-80' : 'text-muted'}>{`  ${count}`}</T>}
       </T>
     </Tap>
   );

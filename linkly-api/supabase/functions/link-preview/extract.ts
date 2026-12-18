@@ -62,7 +62,7 @@ export async function getLinkPreview(input: string, opts: PreviewOptions = {}): 
     m.image = await oembedThumbnail(m.oembedUrl, opts, signal);
   }
 
-  const gotAnything = !!(s.title || m.title || s.description || m.description);
+  const gotAnything = !!(s.title || m.title || s.description || m.description || s.image || m.image);
   const domain = finalUrl.hostname.replace(/^www\./, "");
   const siteName = s.siteName ?? m.siteName ?? prettyDomain(domain);
   const title = s.title ?? m.title ?? fileNameTitle(finalUrl) ?? siteName;

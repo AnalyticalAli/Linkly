@@ -9,6 +9,7 @@ import { AddSheet } from './add-sheet';
 import { EditSheet } from './edit-sheet';
 import { FolderSheet } from './folder-sheet';
 import { MoveSheet } from './move-sheet';
+import { RemindSheet } from './remind-sheet';
 import { closeSheet, SaveContext, useSheet } from './sheet-store';
 
 /** The one bottom sheet in the app. What it shows comes from sheet-store. */
@@ -35,6 +36,7 @@ export function SheetHost() {
             {sheet?.type === 'actions' && link ? <ActionsSheet link={link} expanded={sheet.expanded} /> : null}
             {sheet?.type === 'edit' && link ? <EditSheet link={link} /> : null}
             {sheet?.type === 'move' && link ? <MoveSheet link={link} /> : null}
+            {sheet?.type === 'remind' && link ? <RemindSheet link={link} /> : null}
           </View>
         </SaveContext>
       </BottomSheetScrollView>

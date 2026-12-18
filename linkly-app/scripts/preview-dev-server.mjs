@@ -22,7 +22,8 @@ globalThis.Deno = {
         console.error(error);
         res.writeHead(500).end();
       }
-    }).listen(PORT, '127.0.0.1', () => console.log(`link-preview on http://127.0.0.1:${PORT}${PATH}`)),
+    // HOST=0.0.0.0 lets phones on the same Wi-Fi reach it (staging APK); the default stays local only.
+    }).listen(PORT, process.env.HOST ?? '127.0.0.1', () => console.log(`link-preview on http://${process.env.HOST ?? '127.0.0.1'}:${PORT}${PATH}`)),
 };
 
 await import('../../linkly-api/supabase/functions/link-preview/index.ts');

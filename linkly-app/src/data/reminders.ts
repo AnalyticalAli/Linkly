@@ -1,15 +1,29 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
-import { dueForReview, nextReview } from './logic.ts';
+import { dueForReview, linkTitle, nextReview, pendingReminders } from './logic.ts';
 import { getLibrary, subscribe } from './store.ts';
 
 // shortcut: plans 8 Sundays ahead, so reminders stop if Linkly isn't opened for 8 weeks; the server job in the SRD removes that limit.
 const WEEKS = 8;
 const CHANNEL = 'weekly-review';
+const LINK_CHANNEL = 'link-reminders';
+const LINK_ID = 'link-';
+// shortcut: iOS holds 64 planned notifications, so the soonest 56 reminders are planned (8 are for Sundays); the rest follow each time Linkly opens.
+const MAX_LINKS = 56;
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
 });
+
+/** Asks once; after that the system answers by itself. Android asks only when a channel exists. */
+export async function allowNotifications(): Promise<boolean> {
+  if (Platform.OS === 'web') return true;
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync(CHANNEL, { name: 'Weekly review', importance: Notifications.AndroidImportance.DEFAULT });
+    await Notifications.setNotificationChannelAsync(LINK_CHANNEL, { name: 'Link reminders', importance: Notifications.AndroidImportance.HIGH });
+  }
+  return (await Notifications.requestPermissionsAsync()).granted;
+}
 
 /**
  * A repeating notification can't know its count or skip an empty week, so each
@@ -21,14 +35,9 @@ async function schedule() {
     const at = nextReview(now, i);
     return { id: `review-${i}`, at, count: dueForReview(getLibrary().links, at).length };
   });
-  if (weeks.some((w) => w.count > 0)) {
-    if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync(CHANNEL, { name: 'Weekly review', importance: Notifications.AndroidImportance.DEFAULT });
-    }
-    const { granted } = await Notifications.requestPermissionsAsync();
-    // Declined: the reminder card on Home still shows.
-    if (!granted) return;
-  }
+  const reminders = pendingReminders(getLibrary().links, now).slice(0, MAX_LINKS);
+  // Declined: the reminder card on Home still shows.
+  if ((reminders.length || weeks.some((w) => w.count > 0)) && !(await allowNotifications())) return;
   for (const { id, at, count } of weeks) {
     await Notifications.cancelScheduledNotificationAsync(id);
     if (count === 0) continue;
@@ -42,9 +51,22 @@ async function schedule() {
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: CHANNEL },
     });
   }
+  // Moved, removed, archived or deleted since last time.
+  const wanted = new Set(reminders.map((l) => LINK_ID + l.id));
+  for (const { identifier } of await Notifications.getAllScheduledNotificationsAsync()) {
+    if (identifier.startsWith(LINK_ID) && !wanted.has(identifier)) await Notifications.cancelScheduledNotificationAsync(identifier);
+  }
+  // The same identifier replaces the one already planned.
+  for (const link of reminders) {
+    await Notifications.scheduleNotificationAsync({
+      identifier: LINK_ID + link.id,
+      content: { title: linkTitle(link), body: link.note || 'You asked to be reminded about this link.', data: { linkId: link.id } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: link.remindAt!, channelId: LINK_CHANNEL },
+    });
+  }
 }
 
-/** Keeps the Sunday notifications in step with the library. Call once the library has loaded. */
+/** Keeps the Sunday and per-link notifications in step with the library. Call once the library has loaded. */
 export function startReminders() {
   if (Platform.OS === 'web') return () => {};
   let timer: ReturnType<typeof setTimeout> | undefined;

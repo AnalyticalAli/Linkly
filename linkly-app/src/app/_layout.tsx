@@ -12,7 +12,7 @@ import { useCSSVariable } from 'uniwind';
 import { Toaster } from '../components/toast';
 import { startIncoming } from '../data/incoming';
 import { startReminders } from '../data/reminders';
-import { loadLibrary, useLibrary } from '../data/store';
+import { getLibrary, loadLibrary, openLink, useLibrary } from '../data/store';
 import { SheetHost } from '../sheets/sheet-host';
 
 void SplashScreen.preventAutoHideAsync();
@@ -33,13 +33,16 @@ export default function RootLayout() {
     return () => stops.forEach((stop) => stop());
   }, [shown]);
 
-  // A tap on the Sunday notification, including one that launched the app.
+  // A tap on a notification, including one that launched the app: the weekly review, or one link's reminder.
   useEffect(() => {
     if (!shown || Platform.OS === 'web') return;
     const follow = (response: Notifications.NotificationResponse | null) => {
-      if (response?.notification.request.content.data?.href !== '/review') return;
+      const data = response?.notification.request.content.data;
+      if (!data) return;
       Notifications.clearLastNotificationResponse();
-      router.navigate('/review');
+      if (data.href === '/review') router.navigate('/review');
+      const link = getLibrary().links.find((l) => l.id === data.linkId);
+      if (link) openLink(link);
     };
     follow(Notifications.getLastNotificationResponse());
     const subscription = Notifications.addNotificationResponseReceivedListener(follow);

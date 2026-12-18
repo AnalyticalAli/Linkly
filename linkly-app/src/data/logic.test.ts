@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cleanUrl, DAY, dueForReview, extractUrls, linkType, nextReview, normalizeUrl, searchLinks } from './logic.ts';
+import { atHour, cleanUrl, DAY, dueForReview, extractUrls, linkType, nextReview, normalizeUrl, pendingReminders, searchLinks } from './logic.ts';
 import type { Link } from './types.ts';
 
 const link = (over: Partial<Link>): Link => ({
@@ -54,6 +54,20 @@ test('dueForReview skips opened, archived, recent and kept links', () => {
     link({ id: 'new', createdAt: now - 7 * DAY + 1 }),
   ], now);
   assert.deepEqual(due.map((l) => l.id), ['due', 'snoozed-until-now']);
+});
+
+test('atHour counts calendar days, also across a month end', () => {
+  const evening = new Date(2026, 11, 30, 22, 45).getTime();
+  assert.equal(atHour(evening, 0, 23), new Date(2026, 11, 30, 23).getTime());
+  assert.equal(atHour(evening, 2, 9), new Date(2027, 0, 1, 9).getTime());
+});
+
+test('pendingReminders keeps future ones, soonest first', () => {
+  const links = [
+    link({ id: 'later', remindAt: 30 }), link({ id: 'soon', remindAt: 20 }), link({ id: 'past', remindAt: 10 }),
+    link({ id: 'archived', remindAt: 20, archived: true }), link({ id: 'removed', remindAt: null }), link({ id: 'never-set' }),
+  ];
+  assert.deepEqual(pendingReminders(links, 10).map((l) => l.id), ['soon', 'later']);
 });
 
 test('searchLinks combines words with filters and hides archived links', () => {

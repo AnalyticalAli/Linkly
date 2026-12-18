@@ -1,7 +1,9 @@
 import EllipsisVertical from 'lucide-react-native/icons/ellipsis-vertical';
+import Maximize2 from 'lucide-react-native/icons/maximize-2';
 import RotateCw from 'lucide-react-native/icons/rotate-cw';
 import StickyNote from 'lucide-react-native/icons/sticky-note';
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { Extrapolation, interpolate, ReduceMotion, useAnimatedStyle } from 'react-native-reanimated';
@@ -125,6 +127,17 @@ export function LinkCard({ link, folder, width, grid = false, reserveTitle = fal
       >
         <Thumb link={link} folder={folder} iconSize={grid ? 24 : 32} caption={!grid} className="rounded-thumb" style={{ height: thumbHeight }} />
       </Tap>
+      {link.preview?.type === 'image' && link.preview.image ? (
+        <Pressable
+          onPress={() => router.push(`/image/${link.id}`)}
+          accessibilityRole="button"
+          accessibilityLabel={`View image, ${title}`}
+          hitSlop={6}
+          className="absolute top-4 right-4 h-9 w-9 items-center justify-center rounded-full bg-black/55 active:bg-black/75"
+        >
+          <Icon as={Maximize2} size={16} className="text-white" />
+        </Pressable>
+      ) : null}
 
       <Animated.View className="bg-transparent" style={panelStyle}>
         <PanelTop width={inner} />

@@ -6,7 +6,7 @@ import type { Folder, Link } from '../data/types';
 import { Icon, Skeleton, T } from './base';
 import { TILES, TYPES } from './tokens';
 
-/** The preview image, or the folder's pastel with the link type when there isn't one. */
+/** The preview image; without one, the folder's pastel with the site's icon, or the link type when that fails too. */
 export function Thumb({ link, folder, iconSize = 32, caption = true, className = '', style }: {
   link: Link;
   folder?: Folder;
@@ -16,21 +16,30 @@ export function Thumb({ link, folder, iconSize = 32, caption = true, className =
   style?: object;
 }) {
   const image = link.preview?.image;
-  const [broken, setBroken] = useState<string | null>(null);
+  // Asked from the site itself when the preview API gave no answer.
+  const favicon = link.preview?.favicon ?? new URL('/favicon.ico', link.url).href;
+  const [broken, setBroken] = useState<string[]>([]);
+  const fail = (url: string) => setBroken((urls) => [...urls, url]);
   const tile = TILES[folder?.color ?? 'stone'];
 
   if (link.previewStatus === 'pending') return <Skeleton className={className} style={style} />;
   return (
     <View className={`overflow-hidden ${tile.fill} ${className}`} style={style}>
-      {image && broken !== image ? (
+      {image && !broken.includes(image) ? (
         <>
-          <Image source={image} contentFit="cover" transition={150} style={{ width: '100%', height: '100%' }} onError={() => setBroken(image)} accessible={false} />
+          <Image source={image} contentFit="cover" transition={150} style={{ width: '100%', height: '100%' }} onError={() => fail(image)} accessible={false} />
           {/* Done: 60% less colour. A blend layer, because colour filters don't run on iOS. */}
           {link.status === 'done' ? <View className="absolute inset-0 bg-[#808080]/60" style={{ mixBlendMode: 'saturation' }} /> : null}
         </>
       ) : (
         <View className="flex-1 items-center justify-center gap-1.5 p-2">
-          <Icon as={TYPES[link.type].icon} size={iconSize} className={tile.ink} />
+          {broken.includes(favicon) ? (
+            <Icon as={TYPES[link.type].icon} size={iconSize} className={tile.ink} />
+          ) : (
+            <View className="rounded-sm bg-white p-1.5">
+              <Image source={favicon} contentFit="contain" style={{ width: iconSize, height: iconSize }} onError={() => fail(favicon)} accessible={false} />
+            </View>
+          )}
           {caption ? <T v="caption" numberOfLines={1} className={tile.ink}>{domainOf(link.url)}</T> : null}
         </View>
       )}

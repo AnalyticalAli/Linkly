@@ -49,34 +49,37 @@ It builds on what the prototype (`prototype/linkly-prototype.html`) already uses
 
 ## 3. Tokens
 
+Colours come from [BoardUI](https://www.boardui.com) (`npx boardui init`, v0.5.12): neutral greys with a blue accent. Where other sections mention orange or black buttons and chips, this section wins.
+
 All values are in points (iOS) / dp (Android). Names are written as CSS custom properties; map them 1:1 to the app's theme object.
 
 ### 3.1 Colour — neutrals (light)
 
 | Token | Value | Use |
 |---|---|---|
-| `--bg` | `#F6F7F9` | Screen background (off-white, like refs A and B) |
+| `--bg` | `#F7F7F7` | Screen background (off-white, like refs A and B) |
 | `--surface` | `#FFFFFF` | Cards, sheets, bottom bar |
-| `--surface-2` | `#EFF0F3` | Search field, unselected chips, action tiles, tile insets |
-| `--surface-3` | `#E4E6EA` | Pressed state of surface-2, dividers on grey |
-| `--line` | `#E6E8EC` | 1 px hairlines (use sparingly) |
-| `--ink` | `#111318` | Titles, primary text, primary buttons |
-| `--ink-2` | `#3A3F47` | Body text |
-| `--mute` | `#8A9099` | Meta text, dates, placeholders, inactive tabs |
-| `--mute-2` | `#B5BAC2` | Disabled text, empty check circles |
-| `--on-ink` | `#FFFFFF` | Text/icons on black buttons |
+| `--surface-2` | `#EBEBEB` | Search field, unselected chips, action tiles, tile insets |
+| `--surface-3` | `#D4D4D4` | Pressed state of surface-2, dividers on grey |
+| `--line` | `#EBEBEB` | 1 px hairlines (use sparingly) |
+| `--ink` | `#0A0A0A` | Titles, primary text |
+| `--ink-2` | `#404040` | Body text |
+| `--mute` | `#737373` | Meta text, dates, placeholders, inactive tabs |
+| `--mute-2` | `#A1A1A1` | Disabled text, empty check circles |
+| `--on-ink` | `#FFFFFF` | Text/icons on primary buttons |
 | `--scrim` | `rgba(17,19,24,0.32)` | Behind sheets |
 
 ### 3.2 Colour — accent
 
 | Token | Value | Use |
 |---|---|---|
-| `--accent` | `#FF4F2E` | Selected tab underline, reminder card fill, badges, focus ring, links in text |
-| `--accent-press` | `#E8401F` | Pressed accent |
-| `--accent-soft` | `#FFE6DF` | Accent tint backgrounds (e.g. "new" pill) |
+| `--accent` | `#155DFC` | Selected tab underline, reminder card fill, badges, focus ring, links in text |
+| `--accent-press` | `#1447E6` | Pressed accent |
+| `--primary` | `#155DFC` | Primary buttons and selected chips, the same in light and dark |
+| `--accent-soft` | `#DBEAFE` | Accent tint backgrounds (e.g. "new" pill) |
 | `--on-accent` | `#FFFFFF` | Text on accent |
 
-Keep the accent as one token so it can be swapped (reference C's A/B test). A blue alternative to test: `#1F6BFF`. White text on `#FF4F2E` passes WCAG AA for large/bold text only, so text on the accent card must be ≥ 17 pt semibold or ≥ 24 pt regular.
+White text on `#155DFC` passes WCAG AA at any size. On the dark-mode accent it passes for large or bold text only.
 
 ### 3.3 Colour — pastel tiles (folder and note colours)
 
@@ -84,13 +87,13 @@ Soft fills for stacked tiles and notes, each with an ink colour for text on top.
 
 | Token | Fill | Ink on fill |
 |---|---|---|
-| `--tile-peach` | `#FFE3D3` | `#7A3416` |
-| `--tile-butter` | `#FFE7A8` | `#6B4E00` |
-| `--tile-mint` | `#D9F2DF` | `#1F5A31` |
-| `--tile-sky` | `#DCEBFF` | `#1D4A86` |
-| `--tile-lilac` | `#E7E1FF` | `#46349A` |
-| `--tile-rose` | `#FFDDE5` | `#8A2340` |
-| `--tile-stone` | `#ECEDEF` | `#3A3F47` |
+| `--tile-peach` | `#FFD6A7` | `#9F2D00` |
+| `--tile-butter` | `#FFF085` | `#894B00` |
+| `--tile-mint` | `#D8F999` | `#3C6300` |
+| `--tile-sky` | `#BEDBFF` | `#193CB8` |
+| `--tile-lilac` | `#F3E8FF` | `#9810FA` |
+| `--tile-rose` | `#FFCCD3` | `#A50036` |
+| `--tile-stone` | `#EBEBEB` | `#404040` |
 
 ### 3.4 Colour — link types
 
@@ -98,37 +101,37 @@ Used only for the small type badge and for the type tile shown when a link has n
 
 | Type | Token | Value |
 |---|---|---|
-| Repo | `--type-repo` | `#2B3137` |
-| Video | `--type-video` | `#E5322D` |
-| Design | `--type-design` | `#E0468A` |
-| Article | `--type-article` | `#2F6FDE` |
-| Doc | `--type-doc` | `#C98A00` |
+| Repo | `--type-repo` | `#262626` |
+| Video | `--type-video` | `#E7000B` |
+| Design | `--type-design` | `#9810FA` |
+| Article | `--type-article` | `#155DFC` |
+| Doc | `--type-doc` | `#F54900` |
 
 ### 3.5 Colour — status
 
-| Status | Dot / icon | Chip fill (selected filter stays ink) |
+| Status | Dot / icon | Chip fill (the selected filter is `--primary`) |
 |---|---|---|
 | To read | `--mute-2` empty circle | — |
 | In use | `--accent` half-filled circle | `--accent-soft` |
-| Done | `#1FA45A` check circle | `#DDF4E6` |
+| Done | `#497D00` check circle | `#DDF4E6` |
 | Archived | `--mute` box icon | `--surface-2` |
 
 ### 3.6 Dark mode
 
 | Token | Dark value |
 |---|---|
-| `--bg` | `#0E1013` |
-| `--surface` | `#181B20` |
-| `--surface-2` | `#22262C` |
-| `--surface-3` | `#2C3138` |
-| `--line` | `#2A2E35` |
-| `--ink` | `#F2F3F5` |
-| `--ink-2` | `#C9CDD3` |
-| `--mute` | `#8D949E` |
-| `--mute-2` | `#5A616B` |
-| `--on-ink` | `#0E1013` (primary button becomes white with black text) |
-| `--accent` | `#FF6A4D` (slightly lighter for contrast) |
-| Pastel tiles | Same hue at ~22% opacity over `--surface`, ink becomes the light tint (e.g. peach ink `#FFC9B0`) |
+| `--bg` | `#121212` |
+| `--surface` | `#171717` |
+| `--surface-2` | `#262626` |
+| `--surface-3` | `#404040` |
+| `--line` | `#262626` |
+| `--ink` | `#FAFAFA` |
+| `--ink-2` | `#D4D4D4` |
+| `--mute` | `#A1A1A1` |
+| `--mute-2` | `#525252` |
+| `--on-ink` | `#FFFFFF` (the primary button stays blue) |
+| `--accent` | `#2B7FFF` (lighter for contrast) |
+| Pastel tiles | BoardUI's dark status colours: a deep fill with a bright ink of the same hue (see `theme.css`) |
 
 This is a starting point. A dark-mode reference is still missing (see section 6).
 
@@ -276,7 +279,7 @@ COMPACT                                  EXPANDED
 | Part | Spec |
 |---|---|
 | Card shell | `--surface`, `radius-lg` (24), `elev-1`, 8 px inner padding all round so the thumbnail sits inset like a framed photo. |
-| Thumbnail | The link's preview image, `object-fit: cover`, radius 18 (24 minus the 8 inset). Height 55% of card width in compact. No image: the folder's pastel fill with the type icon (32) centred and the domain under it in `caption`. |
+| Thumbnail | The link's preview image, `object-fit: cover`, radius 18 (24 minus the 8 inset). Height 55% of card width in compact. No image: the folder's pastel fill with the site favicon (32, on a white tile) centred and the domain under it in `caption`. If the favicon fails to load, the type icon takes its place. |
 | Info panel | `--surface`, overlaps the bottom 16 px of the thumbnail. Top-left corner radius 18. Padding 12 at the sides (20 from the card edge counting the shell), 16 top, 12 bottom. |
 | Notched menu tab | The panel's top-right rises 20 px above its top edge into a 52×36 tab, joined to the thumbnail by 12 px concave curves on both sides. Inside: a 36×28 `--surface-2` pill with a vertical `⋮` icon (16). Hit area 44×44. Opens the link actions sheet (4.13). |
 | Meta line | `meta`, `--mute`: "Saved 5 days ago · figma.com". The separator is a 3 px `--mute-2` dot with 6 px on each side. Show the domain, not the full URL. |
@@ -304,7 +307,7 @@ The reference's avatar stack is left out because v1 has no shared folders. If sh
 - **Pressed:** the card scales to 0.98.
 - **Done:** the thumbnail desaturates to 60% and the status dot becomes a small check. **Archived:** the whole card at 60% opacity.
 - **Loading preview:** thumbnail and title as `--surface-2` shimmer blocks. The meta line shows the domain right away.
-- **Preview failed:** fallback thumbnail (pastel + type icon), and the title falls back to domain + path.
+- **Preview failed:** fallback thumbnail (pastel + favicon, or type icon), and the title falls back to domain + path.
 - **Note-only item:** same shell with no thumbnail. The panel uses `--tile-butter`, the menu tab sits in the card's top-right corner, and the note text uses the title slot (up to 4 lines).
 
 **Dark mode:** shell and panel on `--surface`, a 1 px `--line` border on the shell instead of the shadow, menu pill on `--surface-2`. Fill the notch curves with the panel colour, never transparency.
@@ -393,7 +396,9 @@ Order top to bottom:
 
 - Header: link row (4.3) without the status.
 - Row of 4 square action tiles (ref D): each 1fr wide, 72 high, `--surface-2`, `radius-md`, icon 20 over `caption` label. Open · Copy link · Share · Move.
-- Below: list rows "Change status", "Edit note", "Set reminder", then "Delete link" in `#D92D20`.
+- "View image" row when the link has a preview image: opens it whole, full screen on black. Image links (Pinterest pins, direct image files) also get a round button for this on the card's thumbnail, top right.
+- Below: list rows "Change status", "Edit note", "Set reminder", then "Delete link" in `#E7000B`.
+- "Set reminder" opens a sheet: a Day chip row (today and the next 13 days), a Time chip row (6:00 to 23:00, on the hour) and Save. Once set, the row reads "Reminder: Sat, Dec 12, 9:00 AM" and the sheet also offers "Remove reminder".
 
 ### 4.14 Colour picker (folder)
 

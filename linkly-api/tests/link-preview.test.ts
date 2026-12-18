@@ -122,7 +122,7 @@ describe("html extraction", () => {
   test("direct image link", async () => {
     fakeWeb({ "https://cdn.example.com/shot.png": () => new Response("x", { headers: { "content-type": "image/png" } }) });
     const p = await getLinkPreview("https://cdn.example.com/shot.png", { resolveHost: publicDns });
-    expect(p).toMatchObject({ image: "https://cdn.example.com/shot.png", title: "shot.png", type: "image" });
+    expect(p).toMatchObject({ image: "https://cdn.example.com/shot.png", title: "shot.png", type: "image", partial: false });
   });
 });
 
@@ -157,6 +157,18 @@ describe("special sites", () => {
     });
     const p = await getLinkPreview("https://x.com/jack/status/20", { resolveHost: publicDns });
     expect(p).toMatchObject({ title: "jack on X", description: "just setting up my twttr", source: "x-oembed" });
+  });
+
+  test("Pinterest pins, including pin.it short links, get the large picture", async () => {
+    const oembed = "https://www.pinterest.com/oembed.json?url=https%3A%2F%2Fwww.pinterest.com%2Fpin%2F123456%2F";
+    fakeWeb({
+      [oembed]: () => Response.json({ title: "Blue kitchen", author_name: "Sam", thumbnail_url: "https://i.pinimg.com/236x/a/b.jpg" }),
+      "https://pin.it/abc": () => new Response(null, { status: 308, headers: { location: "https://www.pinterest.com/pin/123456/sent/?x=1" } }),
+    });
+    for (const url of ["https://in.pinterest.com/pin/blue-kitchen--123456/", "https://www.pinterest.co.uk/pin/123456/", "https://pin.it/abc"]) {
+      const p = await getLinkPreview(url, { resolveHost: publicDns });
+      expect(p).toMatchObject({ title: "Blue kitchen", image: "https://i.pinimg.com/736x/a/b.jpg", type: "image", siteName: "Pinterest", partial: false });
+    }
   });
 
   test("tags from keywords in the title", () => {
