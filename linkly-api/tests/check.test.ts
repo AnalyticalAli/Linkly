@@ -56,21 +56,36 @@ const NOW = Date.parse("2026-12-20T12:00:00Z");
 const WEB_RISK = "https://webrisk.googleapis.com/v1/uris:search";
 
 /** An in-memory link_checks table. */
-function fakeStore(rows: Record<string, CheckRow> = {}) {
+function fakeStore(rows: Record<string, CheckRow> = {}, adultDomains: string[] = []) {
   const saved: Record<string, { verdict: string; reasons: string[]; adult: boolean; nextCheckAt: number }> = {};
-  const store: CheckStore = { get: async (u) => rows[u] ?? null, save: async (u, r) => void (saved[u] = r) };
+  const store: CheckStore = {
+    get: async (u) => rows[u] ?? null,
+    save: async (u, r) => void (saved[u] = r),
+    adultListed: async (domains) => domains.some((d) => adultDomains.includes(d)),
+  };
   return { store, saved };
 }
 
-/** Answers Web Risk with `threats` for every URL; other requests get 404. */
-function fakeWebRisk(threats: string[] | "down") {
+/**
+ * Fakes Google Web Risk (answering `threats` for every URL) and Cloudflare's family and
+ * security resolvers (0.0.0.0 for the hosts listed). "down" makes that service fail.
+ */
+function fakeWebRisk(threats: string[] | "down", dns: { family?: string[]; security?: string[] } | "down" = {}) {
   const seen: { url: URL; headers: Headers }[] = [];
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
     seen.push({ url, headers: new Headers(init?.headers) });
-    if (url.origin + url.pathname !== WEB_RISK) return new Response("not found", { status: 404 });
-    if (threats === "down") return new Response("quota", { status: 429 });
-    return Response.json(threats.length ? { threat: { threatTypes: threats, expireTime: "2026-12-21T00:00:00Z" } } : {});
+    if (url.origin + url.pathname === WEB_RISK) {
+      if (threats === "down") return new Response("quota", { status: 429 });
+      return Response.json(threats.length ? { threat: { threatTypes: threats, expireTime: "2026-12-21T00:00:00Z" } } : {});
+    }
+    const resolver = url.hostname.match(/^(family|security)\.cloudflare-dns\.com$/)?.[1] as "family" | "security" | undefined;
+    if (resolver) {
+      if (dns === "down") return new Response("", { status: 502 });
+      const name = url.searchParams.get("name")!;
+      return Response.json({ Status: 0, Answer: [{ name, type: 1, data: dns[resolver]?.includes(name) ? "0.0.0.0" : "93.184.216.34" }] });
+    }
+    return new Response("not found", { status: 404 });
   }) as typeof fetch;
   return seen;
 }
@@ -133,10 +148,48 @@ describe("Web Risk", () => {
     expect(saved["https://example.com/"]).toMatchObject({ verdict: "safe", reasons: [] });
   });
 
+  test("Cloudflare doesn't answer: incomplete, so link-enrich tries again", async () => {
+    fakeWebRisk([], "down");
+    const { store, saved } = fakeStore();
+    expect(await check("https://example.com/", store)).toMatchObject({ verdict: "safe", complete: false });
+    expect(saved).toEqual({});
+  });
+
   test("recheck schedule", () => {
     expect(nextCheckAt("warning", NOW - 90 * DAY, NOW)).toBe(NOW + DAY);
     expect(nextCheckAt("danger", NOW, NOW)).toBe(NOW + DAY);
     expect(nextCheckAt("safe", NOW - 10 * DAY, NOW)).toBe(NOW + 7 * DAY);
     expect(nextCheckAt("safe", NOW - 31 * DAY, NOW)).toBe(NOW + 30 * DAY);
+  });
+});
+
+describe("adult flag", () => {
+  test("blocked by Cloudflare's family resolver only: adult, still safe", async () => {
+    const seen = fakeWebRisk([], { family: ["adult.example"] });
+    const r = await check("https://www.adult.example/video/1", fakeStore().store);
+    expect(r).toMatchObject({ verdict: "safe", adult: true, complete: true });
+    // Cloudflare gets the hostname and nothing more.
+    const dns = seen.filter((c) => c.url.hostname.endsWith("cloudflare-dns.com"));
+    expect(dns.map((c) => c.url.search)).toEqual(["?name=adult.example&type=A", "?name=adult.example&type=A"]);
+    expect(dns.every((c) => [...c.headers.keys()].join() === "accept")).toBe(true);
+  });
+
+  test("blocked by both resolvers is malware, not adult: a warning", async () => {
+    fakeWebRisk([], { family: ["bad.example"], security: ["bad.example"] });
+    expect(await check("https://bad.example/", fakeStore().store)).toMatchObject({ verdict: "warning", adult: false, reasons: ["Cloudflare blocks this site as malware."] });
+  });
+
+  test("the blocklist table covers subdomains", async () => {
+    fakeWebRisk([]);
+    const { store, saved } = fakeStore({}, ["listed.example"]);
+    expect(await check("https://cdn.listed.example/x", store)).toMatchObject({ verdict: "safe", adult: true });
+    expect(saved["https://cdn.listed.example/x"].adult).toBe(true);
+    expect((await check("https://notlisted.example/", store)).adult).toBe(false);
+  });
+
+  test("IP hosts skip DNS", async () => {
+    const seen = fakeWebRisk([]);
+    await check("http://93.184.216.34/", fakeStore().store);
+    expect(seen.some((c) => c.url.hostname.includes("cloudflare"))).toBe(false);
   });
 });

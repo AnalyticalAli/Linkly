@@ -1,7 +1,7 @@
 // check.ts — is a link safe to open? Used by link-preview (quick answer) and link-enrich (the slow path).
 
 import { safeFetch } from "./fetcher.ts";
-import { type HostResolver, normalizeUrl, shapeReasons, type Verdict } from "./safety.ts";
+import { type HostResolver, isIpLiteral, normalizeUrl, shapeReasons, type Verdict } from "./safety.ts";
 
 export type { Verdict };
 
@@ -49,6 +49,8 @@ export interface CheckRow {
 export interface CheckStore {
   get(finalUrl: string): Promise<CheckRow | null>;
   save(finalUrl: string, row: { verdict: Verdict; reasons: string[]; adult: boolean; nextCheckAt: number }): Promise<void>;
+  /** True when one of these domains is in the adult_domains table. */
+  adultListed(domains: string[]): Promise<boolean>;
 }
 
 export interface CheckOptions {
@@ -87,13 +89,50 @@ export async function webRiskThreats(url: string, key: string | undefined, signa
   }
 }
 
+/**
+ * Asks a Cloudflare DNS-over-HTTPS resolver about a hostname (nothing else is sent). Its filtered
+ * resolvers answer 0.0.0.0 for blocked sites. True if blocked, null when it couldn't answer.
+ */
+export async function dnsFiltered(resolver: "family" | "security", host: string, signal: AbortSignal): Promise<boolean | null> {
+  try {
+    const res = await fetch(`https://${resolver}.cloudflare-dns.com/dns-query?name=${encodeURIComponent(host)}&type=A`, { headers: { accept: "application/dns-json" }, signal });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { Answer?: { data?: string }[] };
+    return (body.Answer ?? []).some((a) => a.data === "0.0.0.0");
+  } catch {
+    return null;
+  }
+}
+
+/** "a.b.example.com" -> ["a.b.example.com", "b.example.com", "example.com"], for the blocklist. */
+function parentDomains(host: string): string[] {
+  const labels = host.split(".");
+  return labels.slice(0, -1).map((_, i) => labels.slice(i).join("."));
+}
+
+/**
+ * Adult, but not dangerous. 1.1.1.3 (family) blocks malware and adult sites, 1.1.1.2 (security)
+ * only malware, so blocked by the first and not the second means adult. Null when unsure.
+ */
+async function adultCheck(url: URL, opts: CheckOptions): Promise<{ adult: boolean; malware: boolean } | null> {
+  const host = url.hostname.replace(/^www\./, "");
+  if (isIpLiteral(host)) return { adult: false, malware: false };
+  const [family, security, listed] = await Promise.all([
+    dnsFiltered("family", host, opts.signal),
+    dnsFiltered("security", host, opts.signal),
+    opts.store?.adultListed(parentDomains(host)).catch(() => false) ?? false,
+  ]);
+  if (family === null || security === null) return listed ? { adult: true, malware: false } : null;
+  return { adult: listed || (family && !security), malware: security };
+}
+
 /** Warnings and dangers get looked at daily, new links weekly for their first month, older ones monthly. */
 export function nextCheckAt(verdict: Verdict, firstSeenAt: number, now: number): number {
   if (verdict !== "safe") return now + DAY;
   return now + (now - firstSeenAt < 30 * DAY ? 7 : 30) * DAY;
 }
 
-/** The full check: expand short links, shape rules, then the cached row or a fresh Web Risk lookup. */
+/** The full check: expand short links, shape rules, then the cached row or fresh Web Risk and adult lookups. */
 export async function checkLink(input: string, opts: CheckOptions): Promise<Safety> {
   const url = normalizeUrl(input);
   const now = opts.now ?? Date.now();
@@ -105,11 +144,15 @@ export async function checkLink(input: string, opts: CheckOptions): Promise<Safe
   if (cached && !opts.fresh && now - cached.checkedAt < DAY) {
     row = cached;
   } else {
-    const threats = await webRiskThreats(finalUrl.href, opts.webRiskKey, opts.signal);
+    const [threats, dns] = await Promise.all([webRiskThreats(finalUrl.href, opts.webRiskKey, opts.signal), adultCheck(finalUrl, opts)]);
     // Only what is true of the final URL is stored, so it holds for everyone who saves it.
-    const reasons = [...(threats ?? []).map((t) => THREATS[t] ?? "Google Web Risk lists this site as unsafe."), ...shapeReasons(finalUrl)];
-    row = { verdict: threats?.length ? "danger" : reasons.length ? "warning" : threats ? "safe" : "unknown", reasons, adult: false };
-    complete = threats !== null;
+    const reasons = [
+      ...(threats ?? []).map((t) => THREATS[t] ?? "Google Web Risk lists this site as unsafe."),
+      ...(dns?.malware ? ["Cloudflare blocks this site as malware."] : []),
+      ...shapeReasons(finalUrl),
+    ];
+    row = { verdict: threats?.length ? "danger" : reasons.length ? "warning" : threats ? "safe" : "unknown", reasons, adult: dns?.adult ?? false };
+    complete = threats !== null && dns !== null;
     if (complete) {
       const next = nextCheckAt(row.verdict, cached?.firstSeenAt ?? now, now);
       await opts.store?.save(finalUrl.href, { ...row, nextCheckAt: next }).catch((e) => console.error("link_checks save failed", e));
