@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import * as Linking from 'expo-linking';
 import { useSyncExternalStore } from 'react';
 import { toast } from '../components/toast';
+import { forgetPushToken } from './reminders.ts';
 import { supabase } from './supabase.ts';
 
 type Auth = { ready: boolean; session: Session | null };
@@ -62,6 +63,7 @@ export async function verifyCode(email: string, token: string) {
 
 // shortcut: the local library isn't kept per user, so the next account on this phone sees it; upgrade with per-user keys or the Supabase repository.
 export async function signOut() {
+  await forgetPushToken();
   const { error } = (await supabase?.auth.signOut()) ?? {};
   if (error) toast.error("Couldn't sign out. Check your connection and try again.");
 }
