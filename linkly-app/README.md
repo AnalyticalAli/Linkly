@@ -24,8 +24,8 @@ You need the [Supabase CLI](https://supabase.com/docs/guides/cli) and a project 
 cd ../linkly-api
 supabase login
 supabase link --project-ref <project-ref>   # Dashboard → Project Settings → General
-supabase db push --remote                    # creates links, folders and link_folders, with row level security
-supabase functions deploy                   # link-preview and delete-account
+supabase db push --remote                    # creates the tables, row level security, queue and pg_cron jobs
+supabase functions deploy                   # link-preview, link-enrich and delete-account
 ```
 
 `delete-account` uses the project's service role key, which Supabase gives every function by itself; don't put it in the app's `.env`.
@@ -41,6 +41,8 @@ In the Supabase dashboard:
 
 The magic link only works on the phone that asked for it (PKCE). On another device, type the code instead.
 
+Push notifications (danger alerts, and later the server's reminders) need push credentials in the build: `eas credentials` sets up FCM for Android and an APNs key for iOS. Without them the app still plans its reminders on the phone.
+
 To run everything locally instead (needs Docker): `supabase start` in `../linkly-api`, then use the URL and anon key it prints. Sign-in emails arrive in the local mail viewer it prints (Mailpit/Inbucket).
 
 ## Check it
@@ -54,14 +56,15 @@ npm run typecheck
 
 | Path | What |
 | --- | --- |
-| `src/app` | Screens: Home, folder, search, weekly review, sign-in |
+| `src/app` | Screens: Home, folder, search, weekly review, sign-in, and "Open anyway?" for dangerous links |
 | `src/sheets` | Bottom sheets: save, link actions, edit, move, folder, reminder, account |
 | `src/ui` | Linkly's own components: link card, folder card, rows, chips |
 | `src/components`, `src/primitives`, `src/hooks` | Copied from beUI Native and tuned to the design |
 | `src/styles/theme.css` | Design tokens, light and dark |
 | `src/data/repository.ts` | Storage. Write a second `Repository` here to add a backend |
 | `src/data/supabase.ts`, `src/data/auth.ts` | The Supabase client (session kept in the phone's secure store), sign-in, sign-out, account deletion |
-| `src/sheets/account-sheet.tsx` | Account sheet (the person button on Home): sign out, delete account |
+| `src/sheets/account-sheet.tsx` | Account and settings (the person button on Home): Hide adult links, Check links for safety, sign out, delete account |
+| `src/data/settings.ts` | Those two settings, kept on the phone |
 | `../linkly-api/supabase/migrations` | Database tables and row level security |
 | `src/data/preview.ts` | The link-preview API client |
 

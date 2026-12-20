@@ -5,7 +5,7 @@ Save, organize and revisit links.
 | Folder | What |
 | --- | --- |
 | [`linkly-app`](linkly-app) | The Expo (React Native) app |
-| [`linkly-api`](linkly-api) | Supabase: database migrations and Edge Functions (`link-preview`, `delete-account`) |
+| [`linkly-api`](linkly-api) | Supabase: database migrations and Edge Functions (`link-preview`, `link-enrich`, `delete-account`) |
 | [`design`](design) | The design spec |
 
 ## Set up
@@ -18,9 +18,11 @@ With one ([Supabase CLI](https://supabase.com/docs/guides/cli) needed):
 cd linkly-api
 supabase login
 supabase link --project-ref <project-ref>
-supabase db push --remote            # tables and row level security
-supabase functions deploy   # link-preview and delete-account
+supabase db push --remote            # tables, row level security, queue and pg_cron jobs
+supabase functions deploy   # link-preview, link-enrich and delete-account
 ```
+
+Link safety needs a Google Web Risk key and two Vault secrets: see [`linkly-api/README.md`](linkly-api/README.md#setting-it-up). What goes to Google, Cloudflare and Expo is listed in [`PRIVACY.md`](PRIVACY.md).
 
 Then put the project URL and anon key in `linkly-app/.env` (see `linkly-app/.env.example`) and finish the dashboard steps in [`linkly-app/README.md`](linkly-app/README.md#connect-supabase-database-and-sign-in).
 
