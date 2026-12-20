@@ -1,6 +1,7 @@
 import { uuid } from 'expo';
 import { domainOf } from './logic.ts';
 import { prefs } from './repository.ts';
+import { getSettings } from './settings.ts';
 import { supabase } from './supabase.ts';
 import type { Preview, Safety } from './types.ts';
 
@@ -43,7 +44,7 @@ export async function fetchPreview(url: string): Promise<Preview> {
     const res = await fetch(`${BASE}/functions/v1/link-preview`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${token}`, apikey: KEY, 'x-device-id': deviceId() },
-      body: JSON.stringify({ url }),
+      body: JSON.stringify({ url, scan: getSettings().scanLinks }),
       signal: controller.signal,
     });
     if (!res.ok) throw new Error(`link-preview answered ${res.status}`);

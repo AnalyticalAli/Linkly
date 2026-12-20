@@ -7,8 +7,9 @@ import { FlatList, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../components/button';
 import { useAuth } from '../data/auth';
-import { dueForReview, nextReview } from '../data/logic';
+import { dueForReview, nextReview, visibleLinks } from '../data/logic';
 import { prefs } from '../data/repository';
+import { useSettings } from '../data/settings';
 import { useLibrary } from '../data/store';
 import type { Folder, Link } from '../data/types';
 import { openSheet } from '../sheets/sheet-store';
@@ -29,7 +30,8 @@ const greeting = (hour: number) => (hour < 12 ? 'Good morning,' : hour < 18 ? 'G
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export default function Home() {
-  const { links: all, folders } = useLibrary();
+  const { links: library, folders } = useLibrary();
+  const all = visibleLinks(library, useSettings().hideAdult);
   const auth = useAuth();
   const { top } = useSafeAreaInsets();
   const margin = useMargin();
@@ -62,11 +64,9 @@ export default function Home() {
             <Icon as={LinkIcon} className="text-white" />
           </View>
           <View className="flex-row gap-2">
-            {auth.enabled ? (
-              <Tap onPress={() => openSheet({ type: 'account' })} hitSlop={4} accessibilityLabel="Account" className="h-10 w-10 items-center justify-center rounded-full bg-surface">
-                <Icon as={UserRound} />
-              </Tap>
-            ) : null}
+            <Tap onPress={() => openSheet({ type: 'account' })} hitSlop={4} accessibilityLabel={auth.enabled ? 'Account and settings' : 'Settings'} className="h-10 w-10 items-center justify-center rounded-full bg-surface">
+              <Icon as={UserRound} />
+            </Tap>
             <Tap onPress={() => router.push('/review')} hitSlop={4} accessibilityLabel={due.length ? `Weekly review, ${plural(due.length, 'link')} waiting` : 'Weekly review'} className="h-10 w-10 items-center justify-center rounded-full bg-surface">
               <Icon as={Bell} />
               {due.length ? <View className="absolute top-2 right-2.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-accent" /> : null}

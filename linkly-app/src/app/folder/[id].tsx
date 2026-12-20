@@ -9,7 +9,8 @@ import { useRef, useState } from 'react';
 import { FlatList, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../../components/button';
-import { linkTitle, searchLinks, timeAgo } from '../../data/logic';
+import { linkTitle, searchLinks, timeAgo, visibleLinks } from '../../data/logic';
+import { useSettings } from '../../data/settings';
 import { openLink, useLibrary } from '../../data/store';
 import type { Link, LinkType, Status } from '../../data/types';
 import { openSheet } from '../../sheets/sheet-store';
@@ -31,7 +32,8 @@ const VIEWABLE = { itemVisiblePercentThreshold: 20 };
 
 export default function FolderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { links, folders } = useLibrary();
+  const { links: library, folders } = useLibrary();
+  const links = visibleLinks(library, useSettings().hideAdult);
   const { top } = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const margin = useMargin();

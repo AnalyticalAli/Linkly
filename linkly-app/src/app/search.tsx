@@ -4,8 +4,9 @@ import { useDeferredValue, useState } from 'react';
 import { Pressable, ScrollView, SectionList, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Input } from '../components/input';
-import { type Filters, searchLinks } from '../data/logic';
+import { type Filters, searchLinks, visibleLinks } from '../data/logic';
 import { prefs } from '../data/repository';
+import { useSettings } from '../data/settings';
 import { openLink, useLibrary } from '../data/store';
 import type { Link } from '../data/types';
 import { openSheet } from '../sheets/sheet-store';
@@ -18,7 +19,8 @@ const TYPE_OPTIONS = [{ value: '', label: 'All types' }, ...LINK_TYPES.map((t) =
 const STATUS_OPTIONS = [{ value: '', label: 'Any status' }, ...STATUSES.map((s) => ({ value: s, label: STATUS[s] })), { value: 'archived', label: 'Archived' }];
 
 export default function Search() {
-  const { links, folders } = useLibrary();
+  const { links: library, folders } = useLibrary();
+  const links = visibleLinks(library, useSettings().hideAdult);
   const { top, bottom } = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState<Filters>({});

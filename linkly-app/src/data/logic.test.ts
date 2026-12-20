@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { applyRecheck, atHour, blurImage, cleanUrl, DAY, dueForReview, extractUrls, linkType, nextReview, normalizeUrl, pendingReminders, safetyBadge, safetyFields, searchLinks } from './logic.ts';
+import { applyRecheck, atHour, blurImage, cleanUrl, DAY, dueForReview, extractUrls, linkType, nextReview, normalizeUrl, pendingReminders, safetyBadge, visibleLinks, safetyFields, searchLinks } from './logic.ts';
 import type { Link } from './types.ts';
 
 const link = (over: Partial<Link>): Link => ({
@@ -116,4 +116,12 @@ test('applyRecheck keeps warnings from what was pasted and replaces lookup resul
   // A check that finished after saving.
   assert.deepEqual(applyRecheck(link({ safety: 'unknown', reasons: [] }), { verdict: 'safe', reasons: [], adult: true }), { safety: 'safe', reasons: [], adult: true });
   assert.equal(applyRecheck(link({ safety: 'safe', reasons: [], adult: false }), { verdict: 'safe', reasons: [], adult: false }), null);
+});
+
+test('visibleLinks hides adult links only while the setting is on', () => {
+  const links = [link({ id: 'a' }), link({ id: 'b', adult: true }), link({ id: 'c', adult: false })];
+  assert.deepEqual(visibleLinks(links, true).map((l) => l.id), ['a', 'c']);
+  assert.deepEqual(visibleLinks(links, false).map((l) => l.id), ['a', 'b', 'c']);
+  // With it off, adult links show, blurred.
+  assert.equal(blurImage(visibleLinks(links, false)[1]), true);
 });
