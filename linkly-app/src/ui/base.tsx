@@ -6,7 +6,10 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { useResolveClassNames } from 'uniwind';
 import { useReducedMotionPreference } from '../hooks/use-reduced-motion';
 import { SPRING_PRESS } from '../styles/motion';
-import type { Status } from '../data/types';
+import ShieldAlert from 'lucide-react-native/icons/shield-alert';
+import ShieldX from 'lucide-react-native/icons/shield-x';
+import { safetyBadge } from '../data/logic';
+import type { Link, Status } from '../data/types';
 
 /** The page margin (design.md 3.8): tighter on narrow phones. */
 export const useMargin = () => (useWindowDimensions().width < 390 ? 16 : 20);
@@ -26,8 +29,25 @@ const TEXT = {
 } as const;
 
 export function T({ v = 'body', className = '', ...props }: TextProps & { v?: keyof typeof TEXT }) {
-  const color = /\btext-(?:foreground|muted|mute-2|ink-2|accent|on-primary|white|destructive|tile-|background)|text-\[#/.test(className) ? '' : 'text-foreground';
+  const color = /\btext-(?:foreground|muted|mute-2|ink-2|accent|on-primary|white|destructive|warning|tile-|background)|text-\[#/.test(className) ? '' : 'text-foreground';
   return <Text {...props} className={`${TEXT[v]} ${color} ${className}`} />;
+}
+
+/** design: an amber shield with the reason for a warning, a red one for a danger. Nothing for safe or unknown links. */
+export function SafetyBadge({ link, overlay = false }: { link: Pick<Link, 'safety' | 'reasons'>; overlay?: boolean }) {
+  const badge = safetyBadge(link);
+  if (!badge) return null;
+  const color = badge.tone === 'danger' ? 'text-destructive' : 'text-warning';
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${badge.tone === 'danger' ? 'Dangerous link' : 'Warning'}: ${badge.reason}`}
+      className={`flex-row items-center gap-1 ${overlay ? 'max-w-[85%] rounded-full bg-surface/95 py-1 pr-2.5 pl-2' : ''}`}
+    >
+      <Icon as={badge.tone === 'danger' ? ShieldX : ShieldAlert} size={14} className={color} />
+      <T v="caption" numberOfLines={1} className={`shrink ${color}`}>{badge.reason}</T>
+    </View>
+  );
 }
 
 export function Icon({ as: As, size = 20, className = 'text-foreground' }: { as: LucideIcon; size?: number; className?: string }) {

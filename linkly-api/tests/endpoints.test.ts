@@ -37,7 +37,7 @@ describe("link-preview with a verdict", () => {
     const { d, queued } = deps();
     const body = await (await handlePreview(post({ url: "https://example.com/" }), d)).json();
     expect(body.title).toBe("Example page");
-    expect(body.safety).toEqual({ verdict: "danger", reasons: ["Google Web Risk lists this site for malware."], adult: false, display: null, pending: false });
+    expect(body.safety).toEqual({ verdict: "danger", reasons: ["Google Web Risk lists this site for malware."], adult: false, display: null, finalUrl: "https://example.com/", pending: false });
     expect(queued).toEqual([]);
   });
 

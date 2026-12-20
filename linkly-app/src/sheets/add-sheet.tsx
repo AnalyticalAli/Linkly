@@ -4,7 +4,7 @@ import { BottomSheetHeader } from '../components/bottom-sheet';
 import { Input } from '../components/input';
 import { toast } from '../components/toast';
 import { readClipboardUrl } from '../data/incoming';
-import { cleanUrl, linkType, normalizeUrl } from '../data/logic';
+import { cleanUrl, linkType, normalizeUrl, safetyFields } from '../data/logic';
 import { fetchPreview } from '../data/preview';
 import { prefs } from '../data/repository';
 import { addLink, findByUrl, useLibrary } from '../data/store';
@@ -86,8 +86,11 @@ export function AddSheet({ urls = [], source = 'paste', folderId }: { urls?: str
         previewStatus: !found ? 'pending' : found.failed ? 'failed' : found.preview?.partial ? 'partial' : 'ready',
         titleOverride: null, type: found?.preview ? linkType(found.preview) : 'website', status, archived: false, note, tags: [],
         source, folderIds: [], createdAt: Date.now(), updatedAt: 0, lastOpenedAt: null, reviewAfter: null,
+        ...safetyFields(found?.preview?.safety),
       }
     : null;
+  // The verdict shows as it arrives; saving never waits for it or is blocked by it.
+  const safety = found?.preview?.safety;
 
   return (
     <View>
@@ -118,6 +121,9 @@ export function AddSheet({ urls = [], source = 'paste', folderId }: { urls?: str
         <View className="mx-5 mt-4 rounded-md border border-border" accessibilityLiveRegion="polite">
           <View className="-ml-2"><LinkRow link={draft} folder={folders.find((f) => f.id === folder)} showStatus={false} /></View>
           {found?.preview?.description ? <View className="px-3 pb-3"><T v="meta" numberOfLines={2} className="text-muted">{found.preview.description}</T></View> : null}
+          {safety?.display ? <T v="meta" numberOfLines={1} className="text-muted px-3 pb-3">{safety.display}</T> : null}
+          {safety?.verdict === 'danger' ? <T v="meta" className="text-muted px-3 pb-3">You can still save it. Linkly will ask before opening it.</T> : null}
+          {safety?.pending ? <T v="meta" className="text-muted px-3 pb-3">Still checking this link. Linkly updates it once the check finishes.</T> : null}
           {found?.failed || found?.preview?.partial ? <T v="meta" className="text-muted px-3 pb-3">No full preview for this site. You can still save it.</T> : null}
           {found?.preview?.tags.length ? (
             <View className="flex-row flex-wrap gap-1.5 px-3 pb-3">{found.preview.tags.map((t) => <Tag key={t} label={`#${t}`} />)}</View>

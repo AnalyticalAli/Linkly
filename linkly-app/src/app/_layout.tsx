@@ -66,6 +66,7 @@ export default function RootLayout() {
           <Stack.Screen name="review" />
           <Stack.Screen name="folder/[id]" />
           <Stack.Screen name="image/[id]" />
+          <Stack.Screen name="danger/[id]" />
         </Stack.Protected>
         <Stack.Protected guard={!auth.signedIn}>
           <Stack.Screen name="sign-in" />

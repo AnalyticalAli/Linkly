@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { domainOf, linkTitle } from '../data/logic';
+import { blurImage, domainOf, linkTitle } from '../data/logic';
 import type { Folder, Link } from '../data/types';
 import { Icon, Skeleton, T } from './base';
 import { TILES, TYPES } from './tokens';
@@ -27,7 +27,7 @@ export function Thumb({ link, folder, iconSize = 32, caption = true, className =
     <View className={`overflow-hidden ${tile.fill} ${className}`} style={style}>
       {image && !broken.includes(image) ? (
         <>
-          <Image source={image} contentFit="cover" transition={150} style={{ width: '100%', height: '100%' }} onError={() => fail(image)} accessible={false} />
+          <Image source={image} contentFit="cover" transition={150} blurRadius={blurImage(link) ? 40 : 0} style={{ width: '100%', height: '100%' }} onError={() => fail(image)} accessible={false} />
           {/* Done: 60% less colour. A blend layer, because colour filters don't run on iOS. */}
           {link.status === 'done' ? <View className="absolute inset-0 bg-[#808080]/60" style={{ mixBlendMode: 'saturation' }} /> : null}
         </>

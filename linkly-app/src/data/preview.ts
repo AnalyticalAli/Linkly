@@ -2,7 +2,7 @@ import { uuid } from 'expo';
 import { domainOf } from './logic.ts';
 import { prefs } from './repository.ts';
 import { supabase } from './supabase.ts';
-import type { Preview } from './types.ts';
+import type { Preview, Safety } from './types.ts';
 
 const BASE = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
@@ -13,6 +13,20 @@ function deviceId() {
   let id = prefs.get('deviceId', null);
   if (!id) prefs.set('deviceId', (id = uuid.v4()));
   return id;
+}
+
+const VERDICTS = ['safe', 'warning', 'danger', 'unknown'];
+
+function safety(s: any): Safety | null {
+  if (!s || !VERDICTS.includes(s.verdict) || !webUrl(s.finalUrl)) return null;
+  return {
+    verdict: s.verdict,
+    reasons: Array.isArray(s.reasons) ? s.reasons.filter((r: unknown) => str(r)).slice(0, 5) : [],
+    adult: s.adult === true,
+    display: str(s.display),
+    finalUrl: s.finalUrl,
+    pending: s.pending === true,
+  };
 }
 
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
@@ -47,6 +61,7 @@ export async function fetchPreview(url: string): Promise<Preview> {
       author: str(p.author),
       tags: Array.isArray(p.tags) ? p.tags.filter((t: unknown) => str(t)).slice(0, 6) : [],
       partial: p.partial === true,
+      safety: safety(p.safety),
     };
   } finally {
     clearTimeout(timer);

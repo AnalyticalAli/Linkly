@@ -1,11 +1,13 @@
 import { uuid } from 'expo';
 import { useSyncExternalStore } from 'react';
+import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { toast } from '../components/toast';
-import { linkType, normalizeUrl } from './logic.ts';
+import { applyRecheck, linkType, normalizeUrl, safetyFields } from './logic.ts';
 import { fetchPreview } from './preview.ts';
 import { type Library, localRepository, prefs } from './repository.ts';
-import type { Folder, Link, Preview, Status, TileColor } from './types.ts';
+import { supabase } from './supabase.ts';
+import type { Folder, Link, Preview, Status, TileColor, Verdict } from './types.ts';
 
 const repository = localRepository;
 
@@ -36,6 +38,7 @@ const newestFirst = (a: { createdAt: number }, b: { createdAt: number }) => b.cr
 export async function loadLibrary() {
   const { links, folders } = await repository.load();
   set({ links: links.sort(newestFirst), folders: folders.sort(newestFirst), ready: true });
+  void refreshVerdicts().catch((error) => console.warn('Verdicts:', error));
   // Previews cut short last time (closed app, no network). One at a time stays under the API's rate limit.
   for (const link of links) if (link.previewStatus === 'pending' || link.previewStatus === 'failed') await loadPreview(link.id);
 }
@@ -56,11 +59,29 @@ export const findByUrl = (url: string) => {
   return state.links.find((l) => l.normalizedUrl === key);
 };
 
-const fromPreview = (preview: Preview) => ({
-  preview,
-  previewStatus: preview.partial ? ('partial' as const) : ('ready' as const),
-  type: linkType(preview),
-});
+/** The preview to keep, plus its scan as the link's own safety fields (rechecks update those). */
+function fromPreview({ safety, ...preview }: Preview) {
+  return {
+    preview,
+    previewStatus: preview.partial ? ('partial' as const) : ('ready' as const),
+    type: linkType(preview),
+    ...safetyFields(safety),
+  };
+}
+
+/** Picks up server rechecks and checks finished after saving. Needs sign-in; local-only mode keeps what it has. */
+async function refreshVerdicts() {
+  const urls = [...new Set(state.links.flatMap((l) => (l.checkedUrl ? [l.checkedUrl] : [])))];
+  if (!supabase || !urls.length) return;
+  const { data, error } = await supabase.rpc('link_verdicts', { urls });
+  if (error) throw error;
+  for (const row of data as { final_url: string; verdict: Verdict; reasons: string[]; adult: boolean }[]) {
+    for (const link of state.links.filter((l) => l.checkedUrl === row.final_url)) {
+      const patch = applyRecheck(link, row);
+      if (patch) updateLink(link.id, patch);
+    }
+  }
+}
 
 /** Saves at once. Without a preview the card fills in later, so saving never waits on the network. */
 export function addLink(input: {
@@ -150,7 +171,9 @@ export function deleteFolder(folder: Folder) {
   });
 }
 
-export function openLink(link: Link, patch: Partial<Link> = {}) {
+/** A dangerous link first goes to the "Open anyway?" screen, which calls this again with `anyway`. */
+export function openLink(link: Link, patch: Partial<Link> = {}, anyway = false) {
+  if (link.safety === 'danger' && !anyway) return router.push(`/danger/${link.id}`);
   updateLink(link.id, { lastOpenedAt: Date.now(), ...patch });
   WebBrowser.openBrowserAsync(link.url).catch(() => toast.error("Couldn't open that link."));
 }

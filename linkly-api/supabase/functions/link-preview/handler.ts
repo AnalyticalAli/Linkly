@@ -33,7 +33,8 @@ export interface PreviewDeps {
 /** What the app gets under `safety`. Null when the person turned scanning off. */
 export const PREVIEWS_PER_HOUR = 60;
 
-export type SafetyAnswer = Pick<Safety, "verdict" | "reasons" | "adult" | "display"> & { pending: boolean };
+/** `finalUrl` is the link_checks key, for picking up rechecks later with link_verdicts(). */
+export type SafetyAnswer = Pick<Safety, "verdict" | "reasons" | "adult" | "display" | "finalUrl"> & { pending: boolean };
 
 export async function handlePreview(req: Request, deps: PreviewDeps): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
@@ -84,7 +85,7 @@ async function quickCheck(url: string, deps: PreviewDeps): Promise<SafetyAnswer 
   try {
     const s = await checkLink(url, { signal: AbortSignal.timeout(deps.checkTimeoutMs ?? 5000), resolveHost: deps.resolveHost, webRiskKey: deps.webRiskKey, store: deps.store });
     if (!s.complete) await deps.enqueue?.(s.finalUrl).catch((e) => console.error("enqueue failed", e));
-    return { verdict: s.verdict, reasons: s.reasons, adult: s.adult, display: s.display, pending: !s.complete };
+    return { verdict: s.verdict, reasons: s.reasons, adult: s.adult, display: s.display, finalUrl: s.finalUrl, pending: !s.complete };
   } catch {
     // Bad input: getLinkPreview reports it.
     return null;

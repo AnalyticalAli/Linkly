@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import { domainOf, linkTitle, timeAgo } from '../data/logic';
 import { updateLink } from '../data/store';
 import type { Folder, Link } from '../data/types';
-import { StatusIcon, T, Tap } from './base';
+import { SafetyBadge, StatusIcon, T, Tap } from './base';
 import { Thumb } from './thumb';
 import { nextStatus, STATUS } from './tokens';
 
@@ -39,6 +39,7 @@ export function LinkRow({ link, folder, words = [], showStatus = true, onPress, 
         <View className="flex-1">
           <T v="callout" numberOfLines={1}><Highlight text={title} words={words} /></T>
           <T v="meta" numberOfLines={1} className="text-muted">{`${domainOf(link.url)} · ${timeAgo(link.createdAt, Date.now())}`}</T>
+          <SafetyBadge link={link} />
         </View>
       </Tap>
       {showStatus ? (

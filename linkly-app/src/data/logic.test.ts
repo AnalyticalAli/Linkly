@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { atHour, cleanUrl, DAY, dueForReview, extractUrls, linkType, nextReview, normalizeUrl, pendingReminders, searchLinks } from './logic.ts';
+import { applyRecheck, atHour, blurImage, cleanUrl, DAY, dueForReview, extractUrls, linkType, nextReview, normalizeUrl, pendingReminders, safetyBadge, safetyFields, searchLinks } from './logic.ts';
 import type { Link } from './types.ts';
 
 const link = (over: Partial<Link>): Link => ({
@@ -82,4 +82,38 @@ test('searchLinks combines words with filters and hides archived links', () => {
   assert.deepEqual(ids('react', { status: 'done' }), ['2']);
   assert.deepEqual(ids('', { status: 'archived' }), ['3']);
   assert.deepEqual(ids('#react', { type: 'video', tag: 'react' }), ['1']);
+});
+
+test('safetyBadge: nothing for safe or unknown, amber or red shield with the first reason otherwise', () => {
+  assert.equal(safetyBadge(link({ safety: 'safe' })), null);
+  assert.equal(safetyBadge(link({ safety: 'unknown' })), null);
+  assert.equal(safetyBadge(link({})), null, 'saved before scanning existed');
+  assert.deepEqual(safetyBadge(link({ safety: 'warning', reasons: ['Bare IP', 'Spammy'] })), { tone: 'warning', reason: 'Bare IP' });
+  assert.deepEqual(safetyBadge(link({ safety: 'danger', reasons: [] })), { tone: 'danger', reason: 'This site is flagged as dangerous.' });
+});
+
+test('blurImage: dangerous and adult links only', () => {
+  assert.equal(blurImage(link({ safety: 'danger' })), true);
+  assert.equal(blurImage(link({ safety: 'safe', adult: true })), true);
+  assert.equal(blurImage(link({ safety: 'warning' })), false);
+  assert.equal(blurImage(link({})), false);
+});
+
+test('safetyFields: a scan becomes the link fields; no scan is unknown', () => {
+  assert.deepEqual(safetyFields({ verdict: 'warning', reasons: ['x'], adult: true, display: null, finalUrl: 'https://a.co/', pending: false }), { safety: 'warning', reasons: ['x'], adult: true, checkedUrl: 'https://a.co/' });
+  assert.deepEqual(safetyFields(null), { safety: 'unknown', reasons: [], adult: false });
+});
+
+test('applyRecheck keeps warnings from what was pasted and replaces lookup results', () => {
+  const pasted = 'The address has an @ that can hide the real site.';
+  const saved = link({ safety: 'warning', reasons: [pasted] });
+  assert.deepEqual(applyRecheck(saved, { verdict: 'danger', reasons: ['Google Web Risk lists this site for malware.'], adult: false }), {
+    safety: 'danger', reasons: ['Google Web Risk lists this site for malware.', pasted], adult: false,
+  });
+  // A site cleaned up: the Google reason goes, the pasted one stays, so it's a warning again.
+  const flagged = link({ safety: 'danger', reasons: ['Google Web Risk lists this site for malware.', pasted] });
+  assert.deepEqual(applyRecheck(flagged, { verdict: 'safe', reasons: [], adult: false }), { safety: 'warning', reasons: [pasted], adult: false });
+  // A check that finished after saving.
+  assert.deepEqual(applyRecheck(link({ safety: 'unknown', reasons: [] }), { verdict: 'safe', reasons: [], adult: true }), { safety: 'safe', reasons: [], adult: true });
+  assert.equal(applyRecheck(link({ safety: 'safe', reasons: [], adult: false }), { verdict: 'safe', reasons: [], adult: false }), null);
 });

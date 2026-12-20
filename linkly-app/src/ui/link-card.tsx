@@ -10,12 +10,12 @@ import Animated, { Extrapolation, interpolate, ReduceMotion, useAnimatedStyle } 
 import Svg, { Path } from 'react-native-svg';
 import { useResolveClassNames } from 'uniwind';
 import { useExpandableState, useProgress } from '../components/expandable-control/expandable-control';
-import { domainOf, linkTitle, timeAgo } from '../data/logic';
+import { blurImage, domainOf, linkTitle, timeAgo } from '../data/logic';
 import { loadPreview, openLink, updateLink } from '../data/store';
 import type { Folder, Link } from '../data/types';
 import { useReducedMotionPreference } from '../hooks/use-reduced-motion';
 import { openSheet } from '../sheets/sheet-store';
-import { Icon, Skeleton, StatusIcon, T, Tap } from './base';
+import { Icon, SafetyBadge, Skeleton, StatusIcon, T, Tap } from './base';
 import { Thumb } from './thumb';
 import { ELEV_1, nextStatus, STATUS, TYPES } from './tokens';
 
@@ -123,11 +123,12 @@ export function LinkCard({ link, folder, width, grid = false, reserveTitle = fal
         onLongPress={() => actions()}
         accessibilityRole="link"
         accessibilityLabel={`${title}, ${domain}, ${TYPES[link.type].label.toLowerCase()}, ${STATUS[link.status].toLowerCase()}, saved ${timeAgo(link.createdAt, Date.now(), true)}`}
-        accessibilityHint="Opens the link"
+        accessibilityHint={link.safety === 'danger' ? 'Asks before opening this dangerous link' : 'Opens the link'}
       >
         <Thumb link={link} folder={folder} iconSize={grid ? 24 : 32} caption={!grid} className="rounded-thumb" style={{ height: thumbHeight }} />
       </Tap>
-      {link.preview?.type === 'image' && link.preview.image ? (
+      <View className="absolute top-4 left-4 right-14" pointerEvents="none"><SafetyBadge link={link} overlay /></View>
+      {link.preview?.type === 'image' && link.preview.image && !blurImage(link) ? (
         <Pressable
           onPress={() => router.push(`/image/${link.id}`)}
           accessibilityRole="button"

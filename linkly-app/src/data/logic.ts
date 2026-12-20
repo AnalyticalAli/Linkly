@@ -1,4 +1,4 @@
-import type { Link, LinkType, Preview, Status } from './types.ts';
+import type { Link, LinkType, Preview, Safety, Status, Verdict } from './types.ts';
 
 export const DAY = 86_400_000;
 
@@ -121,4 +121,35 @@ export function searchLinks(links: Link[], query: string, f: Filters = {}): Link
     const text = [linkTitle(l), l.preview?.description, domainOf(l.url), l.note, ...l.tags].join('\n').toLowerCase();
     return words.every((w) => text.includes(w));
   });
+}
+
+/** The safety fields a link keeps from a scan. No scan (turned off, or it failed) is unknown. */
+export const safetyFields = (s: Safety | null | undefined): Pick<Link, 'safety' | 'reasons' | 'adult' | 'checkedUrl'> =>
+  s ? { safety: s.verdict, reasons: s.reasons, adult: s.adult, checkedUrl: s.finalUrl } : { safety: 'unknown', reasons: [], adult: false };
+
+/** Safe and unknown show nothing; a warning gets an amber shield, a danger a red one, each with its first reason. */
+export function safetyBadge(link: Pick<Link, 'safety' | 'reasons'>): { tone: 'warning' | 'danger'; reason: string } | null {
+  if (link.safety === 'danger') return { tone: 'danger', reason: link.reasons?.[0] ?? 'This site is flagged as dangerous.' };
+  if (link.safety === 'warning') return { tone: 'warning', reason: link.reasons?.[0] ?? 'This link looks unusual.' };
+  return null;
+}
+
+/** Dangerous and adult links never show their picture plainly. */
+export const blurImage = (link: Pick<Link, 'safety' | 'adult'>) => link.safety === 'danger' || !!link.adult;
+
+/** What Home and search list: adult links drop out while "Hide adult links" is on. */
+export const visibleLinks = (links: Link[], hideAdult: boolean) => (hideAdult ? links.filter((l) => !l.adult) : links);
+
+// Reasons that come from a lookup rather than the address itself (wording in linkly-api check.ts); a recheck replaces them.
+const LOOKUP_REASON = /^(Google Web Risk|Cloudflare) /;
+
+/**
+ * A server recheck of the link's final URL. It knows nothing of what was pasted (an @, a short link),
+ * so those reasons stay; lookup reasons come from the recheck. Null when nothing changed.
+ */
+export function applyRecheck(link: Link, row: { verdict: Verdict; reasons: string[]; adult: boolean }): Partial<Link> | null {
+  const reasons = [...new Set([...row.reasons, ...(link.reasons ?? []).filter((r) => !LOOKUP_REASON.test(r))])];
+  const safety: Verdict = row.verdict === 'danger' ? 'danger' : reasons.length ? 'warning' : row.verdict;
+  const same = safety === link.safety && row.adult === !!link.adult && reasons.join('\n') === (link.reasons ?? []).join('\n');
+  return same ? null : { safety, reasons, adult: row.adult };
 }
