@@ -76,7 +76,7 @@ supabase login
 supabase link --project-ref <your-project-ref>   # found in Supabase dashboard → Project Settings
 
 supabase functions serve link-preview --no-verify-jwt   # local test at http://localhost:54321/functions/v1/link-preview
-supabase db push                                         # create the tables
+supabase db push --remote                                #  create the tables
 supabase functions deploy                                # put link-preview and delete-account live
 ```
 

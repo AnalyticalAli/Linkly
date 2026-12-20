@@ -24,7 +24,7 @@ You need the [Supabase CLI](https://supabase.com/docs/guides/cli) and a project 
 cd ../linkly-api
 supabase login
 supabase link --project-ref <project-ref>   # Dashboard → Project Settings → General
-supabase db push                            # creates links, folders and link_folders, with row level security
+supabase db push --remote                    # creates links, folders and link_folders, with row level security
 supabase functions deploy                   # link-preview and delete-account
 ```
 

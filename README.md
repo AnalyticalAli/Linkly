@@ -18,7 +18,7 @@ With one ([Supabase CLI](https://supabase.com/docs/guides/cli) needed):
 cd linkly-api
 supabase login
 supabase link --project-ref <project-ref>
-supabase db push            # tables and row level security
+supabase db push --remote            # tables and row level security
 supabase functions deploy   # link-preview and delete-account
 ```
 
