@@ -34,8 +34,10 @@ describe("safety", () => {
 
   test("normalizes and rejects URLs", () => {
     expect(normalizeUrl(" example.com/page#top ").href).toBe("https://example.com/page");
-    const bad = ["", "ftp://example.com", "javascript:alert(1)", "http://localhost/", "http://127.0.0.1/", "http://2130706433/", "http://0x7f.1/", "http://[::1]/", "http://printer/", "http://router.local/", "http://user:pw@example.com/", "http://example.com:22/", "http://169.254.169.254/latest/meta-data/"];
+    const bad = ["", "ftp://example.com", "javascript:alert(1)", "http://localhost/", "http://127.0.0.1/", "http://2130706433/", "http://0x7f.1/", "http://[::1]/", "http://printer/", "http://router.local/", "http://user:pw@localhost/", "http://example.com:22/", "http://169.254.169.254/latest/meta-data/"];
     for (const u of bad) expect(() => normalizeUrl(u)).toThrow();
+    // Credentials are dropped, never sent; shapeReasons warns about the trick instead.
+    expect(normalizeUrl("http://user:pw@example.com/").href).toBe("http://example.com/");
   });
 
   test("blocks a public hostname that resolves to a private IP", async () => {

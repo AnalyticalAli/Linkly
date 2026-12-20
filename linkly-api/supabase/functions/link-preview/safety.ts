@@ -34,9 +34,39 @@ export function normalizeUrl(input: string): URL {
   } catch {
     throw new PreviewError("INVALID_URL", "That doesn't look like a web address.");
   }
+  // "bank.com@evil.com" goes to evil.com; shapeReasons warns about it, and we never send the credentials.
+  url.username = url.password = "";
   assertSafeUrlShape(url);
   url.hash = ""; // #fragments never change what the server sends back
   return url;
+}
+
+export type Verdict = "safe" | "warning" | "danger" | "unknown";
+
+// Top-level domains that are cheap and mostly used for spam and phishing (Spamhaus's most-abused list).
+const SPAMMY_TLDS = new Set(["tk", "ml", "ga", "cf", "gq", "top", "work", "click", "country", "stream", "download", "racing", "loan", "men", "zip", "mov", "rest", "bar", "buzz", "cam", "icu", "cyou", "sbs", "cfd", "lol", "quest", "monster"]);
+
+/**
+ * Warnings that come from the address alone. Plenty of real sites trip one, so these are
+ * never a danger. `raw` is what the person pasted, which still holds any "user@" part.
+ */
+export function shapeReasons(url: URL, raw = url.href): string[] {
+  const host = bareHost(url.hostname);
+  const reasons: string[] = [];
+  if (isIpLiteral(host)) {
+    reasons.push("The address is a bare IP number instead of a site name.");
+  } else {
+    const labels = host.split(".");
+    // shortcut: treats the last two labels as the site (wrong for co.uk-style domains, which then need one more level to trip); use the public suffix list if that matters.
+    const sub = labels.slice(0, -2);
+    if (sub.length >= 4 || sub.join(".").length > 40) reasons.push("The address has an unusually long subdomain.");
+    if (labels.some((l) => l.startsWith("xn--"))) reasons.push("The address uses look-alike letters from another alphabet.");
+    const tld = labels.at(-1)!;
+    if (SPAMMY_TLDS.has(tld)) reasons.push(`Addresses ending in .${tld} are often used for spam.`);
+  }
+  // Only before the host: "/@name" paths (Medium, YouTube) are normal.
+  if (/^(?:[a-z][a-z0-9+.-]*:)?\/*[^/?#\s]*@/i.test(raw.trim())) reasons.push("The address has an @ that can hide the real site.");
+  return reasons;
 }
 
 /** Checks we can do without the network: scheme, credentials, port and hostname. */
