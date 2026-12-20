@@ -23,11 +23,11 @@ function fakeWeb(webRisk: "clean" | "match" | "hang" = "clean") {
 }
 
 const post = (body: unknown, headers: Record<string, string> = {}) =>
-  new Request("http://x/link-preview", { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
+  new Request("http://x/link-preview", { method: "POST", headers: { "content-type": "application/json", apikey: "anon", ...headers }, body: JSON.stringify(body) });
 
 function deps(extra: Partial<PreviewDeps> = {}) {
   const queued: string[] = [];
-  const d: PreviewDeps = { resolveHost: async () => ["93.184.216.34"], webRiskKey: "k", enqueue: async (u) => void queued.push(u), ...extra };
+  const d: PreviewDeps = { apiKeys: ["anon"], resolveHost: async () => ["93.184.216.34"], webRiskKey: "k", enqueue: async (u) => void queued.push(u), ...extra };
   return { d, queued };
 }
 
@@ -62,6 +62,40 @@ describe("link-preview with a verdict", () => {
   test("private addresses are still refused", async () => {
     const { d } = deps();
     expect((await handlePreview(post({ url: "http://169.254.169.254/" }), d)).status).toBe(400);
+  });
+});
+
+describe("link-preview security", () => {
+  test("requires one of the project's public keys", async () => {
+    fakeWeb();
+    const { d } = deps();
+    expect((await handlePreview(post({ url: "https://example.com/" }, { apikey: "" }), d)).status).toBe(401);
+    expect((await handlePreview(post({ url: "https://example.com/" }, { apikey: "guess" }), d)).status).toBe(401);
+    // No keys configured refuses everyone rather than letting everyone in.
+    expect((await handlePreview(post({ url: "https://example.com/" }), { ...d, apiKeys: [] })).status).toBe(401);
+    expect((await handlePreview(post({ url: "https://example.com/" }), d)).status).toBe(200);
+  });
+
+  test("60 previews an hour per device, then 429", async () => {
+    fakeWeb();
+    const counts: Record<string, number> = {};
+    const { d } = deps({ hit: async (device) => (counts[device] = (counts[device] ?? 0) + 1) });
+    const statuses = [];
+    for (let i = 0; i < 61; i++) statuses.push((await handlePreview(post({ url: "https://example.com/", scan: false }, { "x-device-id": "phone-1" }), d)).status);
+    expect(statuses.slice(0, 60).every((s) => s === 200)).toBe(true);
+    const last = await handlePreview(post({ url: "https://example.com/", scan: false }, { "x-device-id": "phone-1" }), d);
+    expect(last.status).toBe(429);
+    expect(last.headers.get("retry-after")).toBe("3600");
+    // Another device, and a caller without an id (counted by address), have their own allowance.
+    expect((await handlePreview(post({ url: "https://example.com/", scan: false }, { "x-device-id": "phone-2" }), d)).status).toBe(200);
+    await handlePreview(post({ url: "https://example.com/", scan: false }, { "x-forwarded-for": "203.0.113.9, 10.0.0.1" }), d);
+    expect(counts["ip:203.0.113.9"]).toBe(1);
+  });
+
+  test("a broken counter doesn't lock everyone out", async () => {
+    fakeWeb();
+    const { d } = deps({ hit: () => Promise.reject(new Error("db down")) });
+    expect((await handlePreview(post({ url: "https://example.com/", scan: false }), d)).status).toBe(200);
   });
 });
 

@@ -24,6 +24,7 @@ createServer(async (req, res) => {
       githubToken: process.env.GITHUB_TOKEN,
       figmaToken: process.env.FIGMA_TOKEN,
       webRiskKey: process.env.WEB_RISK_API_KEY,
+      apiKeys: ['local-dev'],
     });
     res.writeHead(answer.status, Object.fromEntries(answer.headers)).end(await answer.text());
   } catch (error) {

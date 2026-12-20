@@ -7,7 +7,7 @@ import type { HostResolver } from "./safety.ts";
 
 const CORS = {
   "access-control-allow-origin": "*",
-  "access-control-allow-headers": "authorization, x-client-info, apikey, content-type",
+  "access-control-allow-headers": "authorization, x-client-info, apikey, content-type, x-device-id",
   "access-control-allow-methods": "GET, POST, OPTIONS",
 };
 
@@ -15,6 +15,10 @@ const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...CORS, ...extra } });
 
 export interface PreviewDeps {
+  /** The project's public (anon / publishable) keys. A request must carry one in `apikey`; none set refuses all. */
+  apiKeys: string[];
+  /** Counts one preview for this device this hour and returns the count so far. */
+  hit?(device: string): Promise<number>;
   resolveHost?: HostResolver;
   githubToken?: string;
   figmaToken?: string;
@@ -27,10 +31,25 @@ export interface PreviewDeps {
 }
 
 /** What the app gets under `safety`. Null when the person turned scanning off. */
+export const PREVIEWS_PER_HOUR = 60;
+
 export type SafetyAnswer = Pick<Safety, "verdict" | "reasons" | "adult" | "display"> & { pending: boolean };
 
 export async function handlePreview(req: Request, deps: PreviewDeps): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+
+  const apikey = req.headers.get("apikey");
+  if (!apikey || !deps.apiKeys.includes(apikey)) {
+    return json({ error: { code: "UNAUTHORIZED", message: "Send the app's API key." } }, 401);
+  }
+  // The app sends its own random id; without one, the caller's address stands in.
+  // shortcut: a client can rotate its id to get more; add a per-user or per-IP cap too if anyone abuses that.
+  const device = req.headers.get("x-device-id")?.trim().slice(0, 100) || `ip:${req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown"}`;
+  // If counting fails (database down), previews keep working rather than everyone being locked out.
+  const hits = await deps.hit?.(device).catch((e) => (console.error("rate limit failed", e), 0));
+  if (hits && hits > PREVIEWS_PER_HOUR) {
+    return json({ error: { code: "RATE_LIMITED", message: "Too many links at once. Try again within the hour." } }, 429, { "retry-after": "3600" });
+  }
 
   let url: unknown = null;
   let scan = true;

@@ -42,3 +42,20 @@ export async function enqueueCheck(finalUrl: string, recheck = false) {
   const { error } = await admin.rpc("enqueue_link_check", { final_url: finalUrl, recheck });
   if (error) throw error;
 }
+
+/** The legacy anon key and any new publishable keys (a JSON object of name -> key), as Supabase sets them. */
+export function publicKeys(): string[] {
+  const keys = [Deno.env.get("SUPABASE_ANON_KEY")];
+  try {
+    keys.push(...Object.values(JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}") as Record<string, string>));
+  } catch {
+    console.error("SUPABASE_PUBLISHABLE_KEYS is not JSON");
+  }
+  return keys.filter((k): k is string => !!k);
+}
+
+export async function hitPreview(device: string): Promise<number> {
+  const { data, error } = await admin.rpc("hit_preview", { p_device: device });
+  if (error) throw error;
+  return data;
+}

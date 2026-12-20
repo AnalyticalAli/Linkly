@@ -3,10 +3,14 @@
 //   POST /functions/v1/link-preview   body: { "url": "https://...", "scan": true }
 
 import { handlePreview } from "./handler.ts";
-import { checkStore, enqueueCheck, resolveHost } from "./server.ts";
+import { checkStore, enqueueCheck, hitPreview, publicKeys, resolveHost } from "./server.ts";
+
+const apiKeys = publicKeys();
 
 Deno.serve((req) =>
   handlePreview(req, {
+    apiKeys,
+    hit: hitPreview,
     resolveHost,
     githubToken: Deno.env.get("GITHUB_TOKEN"),
     figmaToken: Deno.env.get("FIGMA_TOKEN"),

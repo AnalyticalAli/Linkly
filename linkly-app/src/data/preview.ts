@@ -1,4 +1,6 @@
+import { uuid } from 'expo';
 import { domainOf } from './logic.ts';
+import { prefs } from './repository.ts';
 import { supabase } from './supabase.ts';
 import type { Preview } from './types.ts';
 
@@ -6,6 +8,12 @@ const BASE = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 // The API answers within 8 seconds; allow a little for the network.
 const TIMEOUT = 10_000;
+
+function deviceId() {
+  let id = prefs.get('deviceId', null);
+  if (!id) prefs.set('deviceId', (id = uuid.v4()));
+  return id;
+}
 
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 const webUrl = (v: unknown) => (typeof v === 'string' && /^https?:\/\//i.test(v) ? v : null);
@@ -20,7 +28,7 @@ export async function fetchPreview(url: string): Promise<Preview> {
     const token = (await supabase?.auth.getSession())?.data.session?.access_token ?? KEY;
     const res = await fetch(`${BASE}/functions/v1/link-preview`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}`, apikey: KEY },
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}`, apikey: KEY, 'x-device-id': deviceId() },
       body: JSON.stringify({ url }),
       signal: controller.signal,
     });

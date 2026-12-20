@@ -48,6 +48,8 @@ type Prefs = {
   /** Copied links already offered, so each is offered once. */
   offeredUrls: string[];
   reminderHiddenUntil: number;
+  /** A random id for this install, so link-preview can rate-limit per phone without knowing who it is. */
+  deviceId: string | null;
 };
 
 /** Small per-device settings that never leave the phone. */
