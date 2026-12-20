@@ -15,3 +15,7 @@ additional_redirect_urls = ["linkly://**", "http://localhost:8081/**"]
 [functions.delete-account]
 # The gateway rejects calls without a JWT; the function then requires a signed-in user's token.
 verify_jwt = true
+
+[functions.link-enrich]
+# Called by pg_cron, not people: no JWT, it checks its own x-enrich-secret header instead.
+verify_jwt = false
